@@ -8,6 +8,7 @@
 
 /* Begin PBXBuildFile section */
 		3D8DF31D2FABF10F0075756D /* Sparkle in Frameworks */ = {isa = PBXBuildFile; productRef = 3D8DF31C2FABF10F0075756D /* Sparkle */; };
+		3D8DF3222FABF10F0075756D /* PostHog in Frameworks */ = {isa = PBXBuildFile; productRef = 3D8DF3212FABF10F0075756D /* PostHog */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -70,6 +71,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				3D8DF31D2FABF10F0075756D /* Sparkle in Frameworks */,
+				3D8DF3222FABF10F0075756D /* PostHog in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -131,6 +133,7 @@
 			name = lalfred;
 			packageProductDependencies = (
 				3D8DF31C2FABF10F0075756D /* Sparkle */,
+				3D8DF3212FABF10F0075756D /* PostHog */,
 			);
 			productName = dictate;
 			productReference = 3D82C9DB2F9EA82400E7E00E /* L'Alfred.app */;
@@ -216,6 +219,7 @@
 			minimizedProjectReferenceProxies = 1;
 			packageReferences = (
 				3D8DF31B2FABF10F0075756D /* XCRemoteSwiftPackageReference "Sparkle" */,
+				3D8DF3202FABF10F0075756D /* XCRemoteSwiftPackageReference "posthog-ios" */,
 			);
 			preferredProjectObjectVersion = 77;
 			productRefGroup = 3D82C9DC2F9EA82400E7E00E /* Products */;
@@ -455,6 +459,8 @@
 				);
 				MACOSX_DEPLOYMENT_TARGET = 26.0;
 				MARKETING_VERSION = 1.16.19;
+				POSTHOG_HOST = "https://eu.i.posthog.com";
+				POSTHOG_PROJECT_KEY = "";
 				PRODUCT_BUNDLE_IDENTIFIER = fr.lalfred.dictate;
 				PRODUCT_NAME = "L'Alfred";
 				PROVISIONING_PROFILE_SPECIFIER = "";
@@ -508,6 +514,8 @@
 				);
 				MACOSX_DEPLOYMENT_TARGET = 26.0;
 				MARKETING_VERSION = 1.16.19;
+				POSTHOG_HOST = "https://eu.i.posthog.com";
+				POSTHOG_PROJECT_KEY = "";
 				PRODUCT_BUNDLE_IDENTIFIER = fr.lalfred.dictate;
 				PRODUCT_NAME = "L'Alfred";
 				REGISTER_APP_GROUPS = YES;
@@ -654,6 +662,14 @@
 				minimumVersion = 2.9.1;
 			};
 		};
+		3D8DF3202FABF10F0075756D /* XCRemoteSwiftPackageReference "posthog-ios" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/PostHog/posthog-ios";
+			requirement = {
+				kind = exactVersion;
+				version = 4.1.1;
+			};
+		};
 /* End XCRemoteSwiftPackageReference section */
 
 /* Begin XCSwiftPackageProductDependency section */
@@ -661,6 +677,11 @@
 			isa = XCSwiftPackageProductDependency;
 			package = 3D8DF31B2FABF10F0075756D /* XCRemoteSwiftPackageReference "Sparkle" */;
 			productName = Sparkle;
+		};
+		3D8DF3212FABF10F0075756D /* PostHog */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 3D8DF3202FABF10F0075756D /* XCRemoteSwiftPackageReference "posthog-ios" */;
+			productName = PostHog;
 		};
 /* End XCSwiftPackageProductDependency section */
 	};

@@ -61,7 +61,19 @@ jobs:
         run: ./ci/setup-keychain.sh
 
       - name: Archive
+        env:
+          POSTHOG_PROJECT_KEY: ${{ secrets.POSTHOG_PROJECT_KEY }}
         run: ./ci/archive.sh
+
+      - name: Upload dSYMs to PostHog
+        # Skips itself when the secrets are missing. A PostHog outage must
+        # not block a release, so a failed upload only warns.
+        continue-on-error: true
+        env:
+          POSTHOG_CLI_API_KEY: ${{ secrets.POSTHOG_CLI_API_KEY }}
+          POSTHOG_CLI_PROJECT_ID: ${{ secrets.POSTHOG_CLI_PROJECT_ID }}
+          POSTHOG_CLI_HOST: https://eu.posthog.com
+        run: ./ci/upload-dsyms.sh
 
       - name: Export archive
         run: ./ci/export.sh

@@ -13,6 +13,8 @@ struct PreferencesInput: View {
           updateLaunchAtLogin(newValue)
         }
       ))
+      Divider()
+      CrashReportsToggle()
     }
     .onAppear {
       launchAtLogin = launchAtLoginService.isEnabledInSystem()
