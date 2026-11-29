@@ -11,9 +11,15 @@ protocol AudioRecordingServicing: AnyObject {
     var onCaptureLost: (() -> Void)? { get set }
     /// False while the input device is still switching on, e.g. a Bluetooth headset changing profile.
     var isInputReady: Bool { get }
+    /// How the microphone of the latest recording connects, for diagnostics; nil before any recording.
+    var microphoneTransport: InputDevice.Transport? { get }
     func startRecording() throws -> AsyncThrowingStream<Data, Error>
     func stopRecording() async throws -> Data
     func cancelRecording()
+}
+
+extension AudioRecordingServicing {
+    var microphoneTransport: InputDevice.Transport? { nil }
 }
 
 protocol PastingAtCursor {

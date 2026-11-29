@@ -72,6 +72,8 @@ final class AudioRecordingService {
   private(set) var isRecording = false
   /// False while a Bluetooth headset switches to its mic mode; level updates are held back until then.
   private(set) var isInputReady = false
+  /// How the microphone of the latest capture connects; kept after the recording ends.
+  private(set) var microphoneTransport: InputDevice.Transport?
 
   /// Starts capturing the microphone and returns a stream of PCM chunks as they are recorded.
   func startRecording() throws -> AsyncThrowingStream<Data, Error> {
@@ -161,6 +163,7 @@ final class AudioRecordingService {
   private func startCapture(on microphone: InputDevice, for session: AudioCaptureSession) throws {
     captureGeneration += 1
     activeMicrophone = microphone
+    microphoneTransport = microphone.transport
     session.beginCapture(generation: captureGeneration)
     AudioDevices.clearInputMute(microphone.id)
     // Read before starting: the capture itself makes the device run.
@@ -287,6 +290,7 @@ final class AudioRecordingService {
       selectMicrophone(excluding: excludedUIDs)
     }
     logger.notice("\(String(describing: disruption), privacy: .public) on \(failedMicrophone.name, privacy: .public), next: \(nextMicrophone?.name ?? "none", privacy: .public)")
+    logRecovery(from: disruption, on: failedMicrophone, to: nextMicrophone)
     stopDeviceCapture()
 
     guard let nextMicrophone else {
@@ -298,6 +302,14 @@ final class AudioRecordingService {
     } catch {
       recover(from: .deviceLost)
     }
+  }
+
+  private func logRecovery(from disruption: CaptureDisruption, on failedMicrophone: InputDevice, to nextMicrophone: InputDevice?) {
+    guard let nextMicrophone else {
+      Diagnostics.log(.microphoneLost(disruption, from: failedMicrophone.transport))
+      return
+    }
+    Diagnostics.log(.microphoneSwitched(disruption, from: failedMicrophone.transport, to: nextMicrophone.transport))
   }
 
   private func giveUp(on session: AudioCaptureSession) {

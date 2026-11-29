@@ -2,7 +2,8 @@ import Foundation
 import PostHog
 
 
-nonisolated enum CrashReporting {
+/// Starts PostHog for crash reports, diagnostic logs and the dictation metric, and nothing else.
+nonisolated enum DiagnosticsReporting {
   static let exceptionEventName = "$exception"
   static let projectKeyInfoKey = "PostHogProjectKey"
   static let hostInfoKey = "PostHogHost"
@@ -21,8 +22,14 @@ nonisolated enum CrashReporting {
     return isEnabledByUser
   }
 
+  /// Crashes and the events the app captures itself; lifecycle, screen and identity events are dropped.
   static func isSendable(eventName: String) -> Bool {
-    eventName == exceptionEventName
+    eventName == exceptionEventName || eventName == DictationMetric.eventName
+  }
+
+  /// Only log records whose body is one of the app's fixed messages.
+  static func isSendable(logBody: String) -> Bool {
+    DiagnosticMessage(rawValue: logBody) != nil
   }
 
   static func startIfAllowed(isEnabledByUser: Bool) {
@@ -35,7 +42,7 @@ nonisolated enum CrashReporting {
     )
     guard canStart else { return }
 
-    PostHogSDK.shared.setup(makeCrashOnlyConfig(projectKey: projectKey, host: infoPlistString(hostInfoKey)))
+    PostHogSDK.shared.setup(makeDiagnosticsConfig(projectKey: projectKey, host: infoPlistString(hostInfoKey)))
     PostHogSDK.shared.optIn()
   }
 
@@ -47,7 +54,7 @@ nonisolated enum CrashReporting {
     startIfAllowed(isEnabledByUser: true)
   }
 
-  static func makeCrashOnlyConfig(projectKey: String, host: String) -> PostHogConfig {
+  static func makeDiagnosticsConfig(projectKey: String, host: String) -> PostHogConfig {
     let config = PostHogConfig(projectToken: projectKey, host: host)
     config.errorTrackingConfig.autoCapture = true
     config.errorTrackingConfig.exceptionSteps.enabled = false
@@ -62,6 +69,7 @@ nonisolated enum CrashReporting {
     config.setDefaultPersonProperties = false
     config.disableGeoIp = true
     config.setBeforeSend { event in isSendable(eventName: event.event) ? event : nil }
+    config.logs.setBeforeSend { record in isSendable(logBody: record.body) ? record : nil }
     return config
   }
 

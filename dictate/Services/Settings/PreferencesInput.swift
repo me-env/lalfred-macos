@@ -14,7 +14,7 @@ struct PreferencesInput: View {
         }
       ))
       Divider()
-      CrashReportsToggle()
+      DiagnosticsToggle()
     }
     .onAppear {
       launchAtLogin = launchAtLoginService.isEnabledInSystem()

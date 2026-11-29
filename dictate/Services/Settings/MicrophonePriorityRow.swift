@@ -91,7 +91,7 @@ struct MicrophonePriorityRow: View {
     case .builtIn: return device.isInternalMic ? "laptopcomputer" : "headphones"
     case .bluetooth: return "headphones"
     case .virtual: return "waveform"
-    case .other: return "mic"
+    case .usb, .other: return "mic"
     }
   }
 }

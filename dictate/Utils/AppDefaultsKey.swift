@@ -5,7 +5,8 @@ enum AppDefaultsKey {
     static let apiKeyMistral = "apiKey.mistral"
     static let authToken = "auth.token"
     static let launchAtLogin = "launchAtLogin"
-    static let sendCrashReports = "privacy.sendCrashReports"
+    /// Stored under its original name, so opt-outs from when it only covered crash reports carry over.
+    static let sendDiagnostics = "privacy.sendCrashReports"
     static let savedSnippets = "savedSnippets"
     static let savedWords = "savedWords"
     static let shortcutToggleRecording = "shortcut.toggleRecording"

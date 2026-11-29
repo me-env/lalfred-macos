@@ -107,6 +107,7 @@ nonisolated enum AudioDevices {
     switch transportType {
     case kAudioDeviceTransportTypeBuiltIn: return .builtIn
     case kAudioDeviceTransportTypeBluetooth, kAudioDeviceTransportTypeBluetoothLE: return .bluetooth
+    case kAudioDeviceTransportTypeUSB: return .usb
     case kAudioDeviceTransportTypeVirtual, kAudioDeviceTransportTypeAggregate: return .virtual
     default: return .other
     }

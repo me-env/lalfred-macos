@@ -31,6 +31,7 @@ struct PasteAtCursorService {
     guard trusted else {
       _ = accessibilityPermissionService.requestPrompt()
       logger.warning("[PasteAtCursorService] Aborting: accessibility permission is not granted")
+      Diagnostics.log(.pasteFailed(.accessibilityMissing))
       logger.info("[PasteAtCursorService] Current bundle id: \(Bundle.main.bundleIdentifier ?? "nil")")
       logger.info("[PasteAtCursorService] Current bundle path: \(Bundle.main.bundlePath)")
       logger.info("[PasteAtCursorService] Current process id: \(ProcessInfo.processInfo.processIdentifier)")
@@ -57,6 +58,9 @@ struct PasteAtCursorService {
     let method = TextInsertionMethod.current(in: userDefaults)
     let didInsert = method.insert(textToPaste)
     logger.info("[PasteAtCursorService] Inserted via \(method.rawValue, privacy: .public): \(didInsert)")
+    if !didInsert {
+      Diagnostics.log(.pasteFailed(.insertionFailed(method)))
+    }
     return didInsert
   }
 }

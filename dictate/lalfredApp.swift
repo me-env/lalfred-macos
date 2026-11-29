@@ -27,9 +27,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
   func applicationWillFinishLaunching(_ notification: Notification) {
     UserDefaults.standard.register(defaults: [
       AppDefaultsKey.smartPasteFormatting: true,
-      AppDefaultsKey.sendCrashReports: true,
+      AppDefaultsKey.sendDiagnostics: true,
     ])
-    CrashReporting.startIfAllowed(isEnabledByUser: UserDefaults.standard.bool(forKey: AppDefaultsKey.sendCrashReports))
+    DiagnosticsReporting.startIfAllowed(isEnabledByUser: UserDefaults.standard.bool(forKey: AppDefaultsKey.sendDiagnostics))
     RemovedRealtimeModels.migrate()
 
     Task { @MainActor in

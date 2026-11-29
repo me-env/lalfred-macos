@@ -5,6 +5,7 @@ nonisolated struct InputDevice: Equatable, Sendable {
   enum Transport: Equatable, Sendable {
     case builtIn
     case bluetooth
+    case usb
     /// Loopback and aggregate devices, which carry other apps' audio rather than a microphone.
     case virtual
     case other

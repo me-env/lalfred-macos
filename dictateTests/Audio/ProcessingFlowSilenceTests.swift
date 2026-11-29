@@ -55,7 +55,7 @@ struct ProcessingFlowSilenceTests {
       deactivateListeningHotKeys: {}
     )
     await handler.performProcessing(
-      transcription: Task { "Hello there" },
+      transcription: Task { PipelineTranscript(text: "Hello there", segmentCount: 1) },
       wasCaptureLost: wasCaptureLost,
       errorMessage: { _ in "error" }
     )
