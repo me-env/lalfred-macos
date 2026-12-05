@@ -1,6 +1,7 @@
 # Diagnostics
 
-L'Alfred sends crash reports, a few diagnostic logs and one usage metric to PostHog (EU cloud) with
+L'Alfred sends crash reports, a few diagnostic logs, one usage metric and a few product events to
+PostHog (EU cloud) with
 the `posthog-ios` SDK (pinned 4.1.1), which also runs on macOS. Setup lives in
 `dictate/Services/Diagnostics/DiagnosticsReporting.swift`, sending in `Diagnostics.swift` next to it.
 
@@ -10,7 +11,8 @@ come from a fixed list (`DiagnosticMessage`) and attributes from a fixed list of
 (`DiagnosticKey`) whose values can only be numbers, booleans or labels written in the code
 (`StaticString`). Provider error messages are not sent, only the HTTP status. Microphones are
 described by how they connect (`built_in`, `bluetooth`, `usb`, `virtual`, `other`). Unit tests in
-`dictateTests/DiagnosticsTests.swift` check every log and the metric against these rules.
+`dictateTests/DiagnosticsTests.swift` and `dictateTests/ProductEventsTests.swift` check every log,
+the metric and every product event against these rules.
 
 ## Crash reports
 
@@ -66,7 +68,31 @@ once per dictation. Trends on its properties give counts, averages and percentil
 
 Missing measurements are left out (a dictation cancelled while listening has no duration or
 latency). The SDK adds its usual event properties (OS, app version, device model). The event
-`beforeSend` lets through only `$exception` and `dictation_finished`.
+`beforeSend` lets through only `$exception`, `dictation_finished` and the product events below.
+
+## Product events
+
+Milestones from install to an active user, for a PostHog funnel. Each is sent at most once per
+install (`ProductEvents` in `dictate/Services/Diagnostics/ProductEvents.swift`): the ids already
+sent are kept in UserDefaults under `privacy.sentProductEvents`. An event is marked even when
+diagnostics are off, so turning them on later never sends old milestones.
+
+| Event | Properties | When |
+|---|---|---|
+| `app_first_launched` | none | First launch of an install, right after PostHog starts. Installs that had already finished onboarding before this event existed are marked without sending. |
+| `onboarding_step_completed` | `step`: `microphone`, `accessibility` | The onboarding screen sees the permission granted, including one already granted when it opens. |
+| `onboarding_completed` | none | The user clicks **Continue** on the onboarding completion sheet. |
+
+Suggested funnel, by unique users: `app_first_launched` → `onboarding_step_completed`
+(`step = microphone`) → `onboarding_step_completed` (`step = accessibility`) →
+`onboarding_completed` → `dictation_finished` (`outcome = success`). A funnel step counts a user's
+first matching event after the previous step, so there is no separate `first_dictation_succeeded`
+event: it would repeat what `dictation_finished` already says.
+
+There is no `app_updated` event either: every event carries `$app_version`, which is enough to
+break any of them down by version. The website's `$pageview` and `download_clicked` come from a
+different anonymous id (the app never calls `identify`), so they form their own funnel and cannot
+be joined to these per user.
 
 ## Turned off
 
@@ -85,7 +111,8 @@ PostHog starts only when all of these hold:
 
 The project key is empty in the repository, so local builds, tests and forks send nothing.
 `POSTHOG_HOST` defaults to `https://eu.i.posthog.com`. `Diagnostics.log` and `Diagnostics.record`
-do nothing while PostHog is not started or opted out.
+do nothing while PostHog is not started or opted out. `app_first_launched` is sent before the user
+has seen the setting, which is on by default.
 
 ## Opt-out
 
@@ -97,7 +124,8 @@ original `privacy.sendCrashReports` key, so opt-outs from before it covered logs
 ## PostHog project settings
 
 - Logs: the Logs product must be on for the project for records to show up in PostHog → Logs.
-- The `dictation_finished` event needs nothing; it lands in product analytics.
+- The `dictation_finished` event and the product events need nothing; they land in product
+  analytics.
 
 ## CI secrets
 

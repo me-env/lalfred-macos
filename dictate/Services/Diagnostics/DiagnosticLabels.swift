@@ -54,3 +54,12 @@ extension TextInsertionMethod {
     }
   }
 }
+
+extension OnboardingStep {
+  nonisolated var diagnosticLabel: StaticString {
+    switch self {
+    case .microphone: "microphone"
+    case .accessibility: "accessibility"
+    }
+  }
+}

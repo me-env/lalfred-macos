@@ -2,7 +2,7 @@ import Foundation
 import PostHog
 
 
-/// Starts PostHog for crash reports, diagnostic logs and the dictation metric, and nothing else.
+/// Starts PostHog for crash reports, diagnostic logs, the dictation metric and product events, and nothing else.
 nonisolated enum DiagnosticsReporting {
   static let exceptionEventName = "$exception"
   static let projectKeyInfoKey = "PostHogProjectKey"
@@ -24,7 +24,9 @@ nonisolated enum DiagnosticsReporting {
 
   /// Crashes and the events the app captures itself; lifecycle, screen and identity events are dropped.
   static func isSendable(eventName: String) -> Bool {
-    eventName == exceptionEventName || eventName == DictationMetric.eventName
+    eventName == exceptionEventName
+      || eventName == DictationMetric.eventName
+      || ProductEventName(rawValue: eventName) != nil
   }
 
   /// Only log records whose body is one of the app's fixed messages.

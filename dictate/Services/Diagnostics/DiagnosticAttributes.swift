@@ -1,7 +1,7 @@
 import Foundation
 
 
-/// The only attribute names a diagnostic log or the dictation metric can carry.
+/// The only attribute names a diagnostic log, the dictation metric or a product event can carry.
 nonisolated enum DiagnosticKey: String, CaseIterable, Sendable {
   case micTransport = "mic_transport"
   case nextMicTransport = "next_mic_transport"
@@ -21,6 +21,7 @@ nonisolated enum DiagnosticKey: String, CaseIterable, Sendable {
   case audioDurationSeconds = "audio_duration_s"
   case latencyMilliseconds = "latency_ms"
   case segmentCount = "segment_count"
+  case step
 }
 
 /// A value safe to send: a number, a boolean, or a label written in the app's code. A `StaticString`

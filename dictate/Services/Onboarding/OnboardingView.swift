@@ -54,14 +54,18 @@ struct OnboardingView: View {
     .padding(.horizontal, 40)
     .padding(.vertical, 32)
     .onAppear(perform: syncCompletionPresentation)
+    .onAppear(perform: recordCompletedSteps)
     .onChange(of: configuration.isFullyConfigured) { _, _ in
       syncCompletionPresentation()
     }
+    .onChange(of: configuration.microphoneGranted) { _, _ in recordCompletedSteps() }
+    .onChange(of: configuration.accessibilityGranted) { _, _ in recordCompletedSteps() }
     .sheet(isPresented: $showCompletion) {
       OnboardingCompletionView(
         toggleRecordingShortcut: shortcuts.toggleRecording.shortcut
       ) {
         hasCompletedOnboarding = true
+        ProductEvents.recordOnce(.onboardingCompleted)
       }
       .interactiveDismissDisabled()
     }
@@ -74,6 +78,13 @@ struct OnboardingView: View {
   /// out of ``OnboardingView`` and drops the activation policy to `.accessory`.
   private func syncCompletionPresentation() {
     showCompletion = configuration.isFullyConfigured && !hasCompletedOnboarding
+  }
+
+  /// Steps already done when onboarding opens count too: the funnel only needs them done once.
+  private func recordCompletedSteps() {
+    for step in steps where step.isComplete(configuration) {
+      ProductEvents.recordOnce(.onboardingStepCompleted(step))
+    }
   }
 
   private var header: some View {
@@ -142,7 +153,7 @@ struct OnboardingView: View {
 }
 
 
-enum OnboardingStep: Hashable {
+enum OnboardingStep: Hashable, Sendable {
   case microphone
   case accessibility
 

@@ -2,7 +2,7 @@ import Foundation
 import PostHog
 
 
-/// Sends diagnostic logs and the dictation metric to PostHog. Does nothing unless PostHog was
+/// Sends diagnostic logs, the dictation metric and product events to PostHog. Does nothing unless PostHog was
 /// started (release build, project key set, not under tests) and the user left diagnostics on.
 /// Sending writes to disk, so it happens on a background queue, in call order.
 nonisolated enum Diagnostics {
@@ -23,6 +23,15 @@ nonisolated enum Diagnostics {
     let properties = DiagnosticWire.attributes(metric.properties)
     queue.async {
       PostHogSDK.shared.capture(DictationMetric.eventName, properties: properties)
+    }
+  }
+
+  static func record(_ event: ProductEvent) {
+    guard isSending else { return }
+    let name = event.name.rawValue
+    let properties = DiagnosticWire.attributes(event.properties)
+    queue.async {
+      PostHogSDK.shared.capture(name, properties: properties)
     }
   }
 

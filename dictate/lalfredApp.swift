@@ -30,6 +30,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
       AppDefaultsKey.sendDiagnostics: true,
     ])
     DiagnosticsReporting.startIfAllowed(isEnabledByUser: UserDefaults.standard.bool(forKey: AppDefaultsKey.sendDiagnostics))
+    ProductEvents.recordLaunch()
     RemovedRealtimeModels.migrate()
 
     Task { @MainActor in

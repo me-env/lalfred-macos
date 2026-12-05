@@ -1,12 +1,14 @@
 import Foundation
 
-enum AppDefaultsKey {
+nonisolated enum AppDefaultsKey {
     static let apiKeyElevenLabs = "apiKey.11l"
     static let apiKeyMistral = "apiKey.mistral"
     static let authToken = "auth.token"
     static let launchAtLogin = "launchAtLogin"
     /// Stored under its original name, so opt-outs from when it only covered crash reports carry over.
     static let sendDiagnostics = "privacy.sendCrashReports"
+    /// ``ProductEvent/onceID``s already sent, or skipped, on this install.
+    static let sentProductEvents = "privacy.sentProductEvents"
     static let savedSnippets = "savedSnippets"
     static let savedWords = "savedWords"
     static let shortcutToggleRecording = "shortcut.toggleRecording"
