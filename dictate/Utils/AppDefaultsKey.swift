@@ -15,6 +15,8 @@ enum AppDefaultsKey {
     static let transcriptionProvider = "transcription.provider"
     static let transcriptEditScribeV2 = "transcription.scribeV2.transcriptEdit"
     static let languageCodeScribeV2 = "transcription.scribeV2.languageCode"
+    /// Comma-separated codes recognized besides ``languageCodeScribeV2``.
+    static let secondaryLanguageCodesScribe = "transcription.scribeV2.secondaryLanguageCodes"
     static let languageCodeVoxtral = "transcription.voxtral.languageCode"
     static let showMenuBarExtra = "showMenuBarExtra"
     static let isSignedIn = "auth.isSignedIn"

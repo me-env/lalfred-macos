@@ -69,7 +69,7 @@ enum TranscriptionProvider: String, CaseIterable, Identifiable {
     }
   }
 
-  /// Codes offered in the main language picker.
+  /// Codes offered in the language settings.
   var languageCodes: [String] {
     switch self {
     case .scribe:
@@ -89,6 +89,8 @@ struct TranscriptionSettings {
   let transcriptEdit: String?
   /// Main language of the selected provider; nil lets the model detect it.
   let languageCode: String?
+  /// Other languages Scribe recognizes besides the main one; empty without a main language.
+  let secondaryLanguageCodes: [String]
 
   static func load(from userDefaults: UserDefaults = .standard) -> TranscriptionSettings {
     let provider = userDefaults.string(forKey: AppDefaultsKey.transcriptionProvider)
@@ -103,8 +105,19 @@ struct TranscriptionSettings {
     return TranscriptionSettings(
       provider: provider,
       transcriptEdit: transcriptEdit.isEmpty ? nil : String(transcriptEdit),
-      languageCode: languageCode.isEmpty ? nil : languageCode
+      languageCode: languageCode.isEmpty ? nil : languageCode,
+      secondaryLanguageCodes: secondaryLanguageCodes(for: provider, mainCode: languageCode, in: userDefaults)
     )
+  }
+
+  private static func secondaryLanguageCodes(
+    for provider: TranscriptionProvider,
+    mainCode: String,
+    in userDefaults: UserDefaults
+  ) -> [String] {
+    guard provider == .scribe else { return [] }
+    let encoded = userDefaults.string(forKey: AppDefaultsKey.secondaryLanguageCodesScribe) ?? ""
+    return ScribeLanguageSelection(mainCode: mainCode, encodedSecondaryCodes: encoded).secondaryCodes
   }
 }
 

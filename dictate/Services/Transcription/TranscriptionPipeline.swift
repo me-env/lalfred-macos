@@ -55,7 +55,11 @@ private nonisolated func makeVoiceActivityDetector() -> VoiceActivityDetecting? 
 private func makeAudioTranscriber(settings: TranscriptionSettings) -> STTProvider {
   switch settings.provider {
   case .scribe:
-    return ScribeClient(languageCode: settings.languageCode, transcriptEdit: settings.transcriptEdit)
+    return ScribeClient(
+      languageCode: settings.languageCode,
+      secondaryLanguageCodes: settings.secondaryLanguageCodes,
+      transcriptEdit: settings.transcriptEdit
+    )
   case .voxtral:
     return VoxtralClient(languageCode: settings.languageCode)
   }

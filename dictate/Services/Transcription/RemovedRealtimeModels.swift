@@ -8,11 +8,11 @@ enum RemovedRealtimeModels {
     "voxtral_mini_realtime": .voxtral,
   ]
 
-  /// Settings that only the realtime models read, mapped to their Scribe equivalent (nil: dropped).
-  private static let settingReplacements: [String: String?] = [
+  /// Settings that only the realtime models read, mapped to their Scribe equivalent.
+  private static let settingReplacements: [String: String] = [
     "transcription.scribeV2Realtime.languageCode": AppDefaultsKey.languageCodeScribeV2,
     "transcription.scribeV2Realtime.transcriptEdit": AppDefaultsKey.transcriptEditScribeV2,
-    "transcription.scribeV2Realtime.secondaryLanguages": nil,
+    "transcription.scribeV2Realtime.secondaryLanguages": AppDefaultsKey.secondaryLanguageCodesScribe,
   ]
 
   static func migrate(in userDefaults: UserDefaults = .standard) {
@@ -30,7 +30,7 @@ enum RemovedRealtimeModels {
   private static func migrateSettings(in userDefaults: UserDefaults) {
     for (oldKey, newKey) in settingReplacements {
       guard let value = userDefaults.string(forKey: oldKey) else { continue }
-      if let newKey, (userDefaults.string(forKey: newKey) ?? "").isEmpty {
+      if (userDefaults.string(forKey: newKey) ?? "").isEmpty {
         userDefaults.set(value, forKey: newKey)
       }
       userDefaults.removeObject(forKey: oldKey)

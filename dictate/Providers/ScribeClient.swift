@@ -5,16 +5,19 @@ struct ScribeClient {
   private static let apiKeyProvider = TranscriptionProvider.scribe.apiKeyProvider
 
   private let languageCode: String?
+  private let secondaryLanguageCodes: [String]
   private let transcriptEdit: String?
   private let session: URLSession
   private let directEndpoint: URL = URL(string: "https://api.elevenlabs.io/v1/speech-to-text")!
 
   init(
     languageCode: String? = nil,
+    secondaryLanguageCodes: [String] = [],
     transcriptEdit: String? = nil,
     session: URLSession = .shared
   ) {
     self.languageCode = languageCode
+    self.secondaryLanguageCodes = secondaryLanguageCodes
     self.transcriptEdit = transcriptEdit
     self.session = session
   }
@@ -97,7 +100,7 @@ struct ScribeClient {
   }
 
   /// Everything before the audio bytes: the form fields and the file part header.
-  private func makeForm(keyterms: [String]) -> MultipartFormData {
+  func makeForm(keyterms: [String]) -> MultipartFormData {
     var form = MultipartFormData()
 
     form.appendField("model_id", value: "scribe_v3")
@@ -105,14 +108,13 @@ struct ScribeClient {
     form.appendField("no_verbatim", value: "true")
     form.appendField("tag_audio_events", value: "false")
     form.appendField("temperature", value: "0")
+    form.appendField("numbers_format", value: "digits")
 
     keyterms.forEach { keyterm in
       form.appendField("keyterms", value: keyterm)
     }
 
-    if let languageCode {
-      form.appendField("language_code", value: languageCode)
-    }
+    appendLanguages(to: &form)
 
     if let transcriptEdit {
       form.appendField("transcript_edit", value: transcriptEdit)
@@ -120,6 +122,15 @@ struct ScribeClient {
 
     form.appendFileHeader(name: "file", filename: "audio.pcm", contentType: "application/octet-stream")
     return form
+  }
+
+  /// Secondary languages are only sent with a main one, one field per code.
+  private func appendLanguages(to form: inout MultipartFormData) {
+    guard let languageCode else { return }
+    form.appendField("language_code", value: languageCode)
+    secondaryLanguageCodes
+      .filter { $0 != languageCode }
+      .forEach { form.appendField("secondary_language_codes", value: $0) }
   }
 }
 
