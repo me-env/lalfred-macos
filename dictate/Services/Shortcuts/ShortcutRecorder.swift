@@ -131,7 +131,7 @@ final class ShortcutRecorder {
 
     let newShortcut = Shortcut(
       keyCode: event.keyCode,
-      modifiers: ShortcutModifiers(eventModifierFlags: event.modifierFlags)
+      modifiers: Self.keyShortcutModifiers(from: event.modifierFlags)
     )
     finishCapture(saving: newShortcut)
     return true
@@ -142,7 +142,7 @@ final class ShortcutRecorder {
 
     let modifiers = ShortcutModifiers(eventModifierFlags: event.modifierFlags)
 
-    if modifiers.count >= 2 {
+    if Self.shouldUpdatePending(pendingModifiers, to: modifiers) {
       pendingModifiers = modifiers
       shortcut = Shortcut(keyCode: Shortcut.modifierOnlyKeyCode, modifiers: modifiers)
       return true
@@ -156,6 +156,21 @@ final class ShortcutRecorder {
     }
 
     return true
+  }
+
+  /// AppKit sets `.function` on arrow, F-key and navigation key presses, and Carbon hotkeys have
+  /// no fn flag, so a key shortcut never keeps it.
+  static func keyShortcutModifiers(from flags: NSEvent.ModifierFlags) -> ShortcutModifiers {
+    ShortcutModifiers(eventModifierFlags: flags).subtracting(.function)
+  }
+
+  /// Releasing keys one by one must not shrink the pending combination (fn⌃ released as ⌃ then fn).
+  static func shouldUpdatePending(
+    _ pending: ShortcutModifiers,
+    to modifiers: ShortcutModifiers
+  ) -> Bool {
+    guard modifiers.canBeModifierOnlyShortcut else { return false }
+    return !modifiers.isStrictSubset(of: pending)
   }
 
   private static let modifierKeyCodes: Set<UInt16> = [

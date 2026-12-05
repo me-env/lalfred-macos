@@ -37,6 +37,9 @@ extension ShortcutModifiers {
     if flags.contains(.shift) {
       shortcutModifiers.insert(.shift)
     }
+    if flags.contains(.function) {
+      shortcutModifiers.insert(.function)
+    }
 
     self = shortcutModifiers
   }

@@ -13,6 +13,9 @@ struct Shortcut: Codable, Hashable, Sendable {
   var labels: [String] {
     var tokens: [String] = []
     
+    if self.modifiers.contains(.function) {
+      tokens.append("fn")
+    }
     if self.modifiers.contains(.control) {
       tokens.append("⌃")
     }
@@ -40,8 +43,14 @@ struct ShortcutModifiers: OptionSet, Codable, Hashable {
   static let option = Self(rawValue: 1 << 1)
   static let control = Self(rawValue: 1 << 2)
   static let shift = Self(rawValue: 1 << 3)
+  static let function = Self(rawValue: 1 << 4)
 
   var count: Int {
     rawValue.nonzeroBitCount
+  }
+
+  /// A lone fn is accepted; any other single modifier would fire on every ordinary use of that key.
+  var canBeModifierOnlyShortcut: Bool {
+    count >= 2 || self == .function
   }
 }
