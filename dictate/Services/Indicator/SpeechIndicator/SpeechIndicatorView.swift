@@ -47,6 +47,8 @@ struct SpeechIndicatorView: View {
       } else {
         StatusTextView(message: message)
       }
+    case .slowProcessing(let caption):
+      SlowProcessingView(caption: caption)
     }
   }
   
@@ -68,7 +70,7 @@ struct SpeechIndicatorView: View {
 
   private var prefersExpandedTextLayout: Bool {
     switch content {
-    case .preparing, .listening:
+    case .preparing, .listening, .slowProcessing:
       return false
     case .status(let message):
       return statusImage(for: message) == nil && !isProcessingStatus(message) && !isRetryingStatus(message)
@@ -108,6 +110,8 @@ struct SpeechIndicatorView: View {
       return "listening"
     case .status(let message):
       return "status:\(message)"
+    case .slowProcessing:
+      return "slowProcessing"
     }
   }
   

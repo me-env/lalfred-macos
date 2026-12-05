@@ -7,14 +7,17 @@ struct VoxtralClient {
 
   private let languageCode: String?
   private let session: URLSession
+  private let progress: TranscriptionProgress?
   private let endpoint: URL = URL(string: "https://api.mistral.ai/v1/audio/transcriptions")!
 
   init(
     languageCode: String? = nil,
-    session: URLSession = .shared
+    session: URLSession = .shared,
+    progress: TranscriptionProgress? = nil
   ) {
     self.languageCode = languageCode
     self.session = session
+    self.progress = progress
   }
 
   /// Expects 16 kHz mono s16le PCM, like the Scribe clients.
@@ -36,7 +39,9 @@ struct VoxtralClient {
     request.setValue("Bearer \(apiKey)", forHTTPHeaderField: "Authorization")
 
     let body = form.head + makeWAV(fromPCM: pcm) + form.tail
-    let (data, response) = try await session.upload(for: request, from: body)
+    request.httpBody = body
+    let tracker = RequestPhaseTracker(progress: progress, bodyLength: Int64(body.count))
+    let (data, response) = try await session.data(for: request, trackedBy: tracker)
 
     guard let httpResponse = response as? HTTPURLResponse else {
       throw TranscriptionError.invalidResponse(Self.apiKeyProvider)

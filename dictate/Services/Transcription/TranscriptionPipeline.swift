@@ -7,9 +7,13 @@ struct PipelineTranscript: Equatable, Sendable {
   let segmentCount: Int
 }
 
-func runTransformationPipeline(audio: AsyncThrowingStream<Data, Error>) async throws -> PipelineTranscript {
+/// `progress` hears each request's phases.
+func runTransformationPipeline(
+  audio: AsyncThrowingStream<Data, Error>,
+  progress: TranscriptionProgress? = nil
+) async throws -> PipelineTranscript {
   let settings = TranscriptionSettings.load()
-  let audioTranscriber: STTProvider = makeAudioTranscriber(settings: settings)
+  let audioTranscriber: STTProvider = makeAudioTranscriber(settings: settings, progress: progress)
   let snippetProcessor: SnippetTranscriptProcessor = SnippetTranscriptProcessor()
   let keyTermsStore = KeyTermsStore()
   let segmentCounter = SegmentCounter()
@@ -32,12 +36,12 @@ func runTransformationPipeline(audio: AsyncThrowingStream<Data, Error>) async th
   return PipelineTranscript(text: text, segmentCount: segmentCounter.count)
 }
 
-func runTransformationPipeline(recordedAudio: Data) async throws -> PipelineTranscript {
+func runTransformationPipeline(recordedAudio: Data, progress: TranscriptionProgress? = nil) async throws -> PipelineTranscript {
   let audio = AsyncThrowingStream<Data, Error> { continuation in
     continuation.yield(recordedAudio)
     continuation.finish()
   }
-  return try await runTransformationPipeline(audio: audio)
+  return try await runTransformationPipeline(audio: audio, progress: progress)
 }
 
 private final class SegmentCounter {
@@ -52,15 +56,16 @@ private nonisolated func makeVoiceActivityDetector() -> VoiceActivityDetecting? 
   return detector
 }
 
-private func makeAudioTranscriber(settings: TranscriptionSettings) -> STTProvider {
+private func makeAudioTranscriber(settings: TranscriptionSettings, progress: TranscriptionProgress?) -> STTProvider {
   switch settings.provider {
   case .scribe:
     return ScribeClient(
       languageCode: settings.languageCode,
       secondaryLanguageCodes: settings.secondaryLanguageCodes,
-      transcriptEdit: settings.transcriptEdit
+      transcriptEdit: settings.transcriptEdit,
+      progress: progress
     )
   case .voxtral:
-    return VoxtralClient(languageCode: settings.languageCode)
+    return VoxtralClient(languageCode: settings.languageCode, progress: progress)
   }
 }

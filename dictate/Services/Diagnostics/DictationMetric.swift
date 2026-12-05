@@ -33,6 +33,17 @@ nonisolated struct DictationMetric: Sendable {
   /// From the user stopping the recording to the final text, before pasting.
   var latency: Duration?
   var segmentCount: Int?
+  /// From the user stopping (or the request starting, if later) to the audio fully sent, for the request answered last.
+  var uploadDuration: Duration?
+  /// From the audio fully sent to the first response byte, for the request answered last: queueing and inference.
+  var serverDuration: Duration?
+
+  /// Times of the request whose response came last, the one the user waited on.
+  mutating func recordRequestTimes(_ timeline: RequestTimeline?, since waitStart: ContinuousClock.Instant) {
+    guard let timeline else { return }
+    uploadDuration = timeline.uploadDuration(since: waitStart)
+    serverDuration = timeline.serverDuration
+  }
 
   var properties: DiagnosticAttributes {
     var properties: DiagnosticAttributes = [
@@ -45,6 +56,8 @@ nonisolated struct DictationMetric: Sendable {
     properties[.audioDurationSeconds] = audioDuration.map { .double(Self.tenths($0)) }
     properties[.latencyMilliseconds] = latency.map { .int(Self.milliseconds($0)) }
     properties[.segmentCount] = segmentCount.map(DiagnosticValue.int)
+    properties[.uploadMilliseconds] = uploadDuration.map { .int(Self.milliseconds($0)) }
+    properties[.serverMilliseconds] = serverDuration.map { .int(Self.milliseconds($0)) }
     return properties
   }
 

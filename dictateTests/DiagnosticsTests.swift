@@ -27,7 +27,9 @@ struct DiagnosticsTests {
     outcome: .success,
     audioDuration: 12.345,
     latency: .milliseconds(1_234),
-    segmentCount: 3
+    segmentCount: 3,
+    uploadDuration: .milliseconds(321.6),
+    serverDuration: .milliseconds(876)
   )
 
   private static let allowedKeys = Set(DiagnosticKey.allCases.map(\.rawValue))
@@ -115,6 +117,8 @@ struct DiagnosticsTests {
     #expect(wire["audio_duration_s"] as? Double == 12.3)
     #expect(wire["latency_ms"] as? Int == 1_234)
     #expect(wire["segment_count"] as? Int == 3)
+    #expect(wire["upload_ms"] as? Int == 321)
+    #expect(wire["server_ms"] as? Int == 876)
     #expect(wire["is_retry"] as? Bool == false)
   }
 
@@ -124,6 +128,30 @@ struct DiagnosticsTests {
 
     #expect(Set(wire.keys) == ["outcome", "provider", "model", "is_retry"])
     #expect(wire["outcome"] as? String == "cancelled")
+  }
+
+  @Test func metricTakesRequestTimesFromTheLastResponse() {
+    let stop = ContinuousClock.now
+    let timeline = RequestTimeline(
+      started: stop - .seconds(10),
+      bodySent: stop + .milliseconds(400),
+      responseStarted: stop + .milliseconds(2_400)
+    )
+    var metric = DictationMetric(provider: .voxtral, micTransport: nil, isRetry: false)
+    metric.recordRequestTimes(timeline, since: stop)
+    let wire = Self.wireValues(of: metric.properties)
+
+    #expect(wire["upload_ms"] as? Int == 400)
+    #expect(wire["server_ms"] as? Int == 2_000)
+  }
+
+  @Test func metricWithoutAResponseHasNoRequestTimes() {
+    var metric = DictationMetric(provider: .voxtral, micTransport: nil, isRetry: false)
+    metric.recordRequestTimes(nil, since: .now)
+    let wire = Self.wireValues(of: metric.properties)
+
+    #expect(wire["upload_ms"] == nil)
+    #expect(wire["server_ms"] == nil)
   }
 
   @Test func metricIsTheOnlyEventTheAppCaptures() {

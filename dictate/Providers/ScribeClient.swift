@@ -8,18 +8,21 @@ struct ScribeClient {
   private let secondaryLanguageCodes: [String]
   private let transcriptEdit: String?
   private let session: URLSession
+  private let progress: TranscriptionProgress?
   private let directEndpoint: URL = URL(string: "https://api.elevenlabs.io/v1/speech-to-text")!
 
   init(
     languageCode: String? = nil,
     secondaryLanguageCodes: [String] = [],
     transcriptEdit: String? = nil,
-    session: URLSession = .shared
+    session: URLSession = .shared,
+    progress: TranscriptionProgress? = nil
   ) {
     self.languageCode = languageCode
     self.secondaryLanguageCodes = secondaryLanguageCodes
     self.transcriptEdit = transcriptEdit
     self.session = session
+    self.progress = progress
   }
 
   /// Streams `audio` (16 kHz mono s16le PCM) into the request body while it is being recorded.
@@ -36,16 +39,20 @@ struct ScribeClient {
     request.httpBodyStream = body.inputStream
 
     body.write(form.head)
+    let tracker = RequestPhaseTracker(progress: progress, bodyLength: nil)
 
     // Returns the recording's error so it can be reported instead of the server's reply to the truncated upload.
     let feeder = Task { () -> Error? in
       defer { body.finish() }
       do {
+        var bodyLength = Int64(form.head.count + form.tail.count)
         for try await chunk in audio {
           body.write(chunk)
+          bodyLength += Int64(chunk.count)
         }
         try Task.checkCancellation()
         body.write(form.tail)
+        tracker.bodyLengthIsKnown(bodyLength)
         return nil
       } catch {
         // Closing without the closing boundary makes the server reject the truncated request.
@@ -58,7 +65,7 @@ struct ScribeClient {
     let response: URLResponse
     do {
       (data, response) = try await withTaskCancellationHandler {
-        try await session.data(for: request)
+        try await session.data(for: request, trackedBy: tracker)
       } onCancel: {
         feeder.cancel()
       }

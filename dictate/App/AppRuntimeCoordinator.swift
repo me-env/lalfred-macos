@@ -11,7 +11,7 @@ final class AppRuntimeCoordinator {
   private let lastRecording = LastRecordingStore()
 
   private(set) var sessionState = DictationSessionStateMachine()
-  private var pendingTranscription: Task<PipelineTranscript, Error>?
+  private var pendingTranscription: PendingTranscription?
   private var processingTask: Task<Void, Never>?
   private var processingStartDate: Date = .distantPast
   /// Presses sooner than this after processing starts are ignored, so a double press doesn't throw away the dictation.

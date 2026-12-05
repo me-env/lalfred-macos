@@ -33,6 +33,7 @@ struct ProcessingFlowSilenceTests {
     func showListening() {}
     func updateListeningLevels(_ levels: ListeningLevels) {}
     func showStatus(message: String, autoHideAfter delay: TimeInterval?) { statuses.append(message) }
+    func showProcessingCaption(_ caption: String) {}
     func hideIndicator() {}
   }
 
@@ -55,7 +56,10 @@ struct ProcessingFlowSilenceTests {
       deactivateListeningHotKeys: {}
     )
     await handler.performProcessing(
-      transcription: Task { PipelineTranscript(text: "Hello there", segmentCount: 1) },
+      transcription: PendingTranscription(
+        task: Task { PipelineTranscript(text: "Hello there", segmentCount: 1) },
+        progress: TranscriptionProgress()
+      ),
       wasCaptureLost: wasCaptureLost,
       errorMessage: { _ in "error" }
     )

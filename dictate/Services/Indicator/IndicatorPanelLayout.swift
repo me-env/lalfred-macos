@@ -29,7 +29,37 @@ enum IndicatorPanelLayout {
       return IndicatorPanelMetrics.compactBubbleSize
     case .status(let message):
       return statusSize(for: message)
+    case .slowProcessing(let caption):
+      return slowProcessingSize(for: caption)
     }
+  }
+
+  static func isProcessing(_ content: IndicatorBubbleContent) -> Bool {
+    switch content {
+    case .slowProcessing:
+      return true
+    case .status(let message):
+      return message.trimmingCharacters(in: .whitespacesAndNewlines).lowercased() == "processing"
+    case .preparing, .listening:
+      return false
+    }
+  }
+
+  /// Sized for the widest number the caption can hold, so a climbing percentage never resizes the pill.
+  private static func slowProcessingSize(for caption: String) -> CGSize {
+    let sizingText = caption.replacing(/\d+/, with: "100")
+    let captionWidth = ceil((sizingText as NSString).size(withAttributes: [.font: captionFont]).width)
+    let width = min(
+      IndicatorPanelMetrics.slowProcessingBubbleMaxWidth,
+      IndicatorPanelMetrics.slowProcessingChromeWidth + captionWidth
+    )
+    return CGSize(width: width, height: IndicatorPanelMetrics.compactBubbleSize.height)
+  }
+
+  private static var captionFont: NSFont {
+    let base = NSFont.systemFont(ofSize: IndicatorPanelMetrics.slowProcessingCaptionFontSize, weight: .medium)
+    guard let rounded = base.fontDescriptor.withDesign(.rounded) else { return base }
+    return NSFont(descriptor: rounded, size: base.pointSize) ?? base
   }
 
   private static func statusSize(for message: String) -> CGSize {

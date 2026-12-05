@@ -62,12 +62,19 @@ once per dictation. Trends on its properties give counts, averages and percentil
 | `audio_duration_s` | Recording length, to 0.1 s |
 | `latency_ms` | From stopping the recording to the final text, before pasting |
 | `segment_count` | Transcription requests the recording was cut into |
+| `upload_ms` | Network side: from stopping the recording (or the request's start, if later, as for an automatic retry) to the audio fully sent |
+| `server_ms` | Server side: from the audio fully sent to the first byte of the response, i.e. queueing and inference |
 | `provider`, `model` | As in the logs |
 | `mic_transport` | Microphone the recording ended on |
 | `is_retry` | True for the retry-last-recording shortcut |
 
 Missing measurements are left out (a dictation cancelled while listening has no duration or
-latency). The SDK adds its usual event properties (OS, app version, device model). The event
+latency). `upload_ms` and `server_ms` are only sent for a transcription that got its text, and
+describe one request: the one whose response came last, which is what the user waited on. A
+segmented dictation's earlier requests usually finished while the user still spoke, so they are not
+summed. Scribe streams the audio while the user speaks, so its `upload_ms` is only the tail of the
+recording; Voxtral sends the whole recording after the stop. Both come from URLSession's
+`didSendBodyData` (body fully sent) and the response headers arriving. The SDK adds its usual event properties (OS, app version, device model). The event
 `beforeSend` lets through only `$exception`, `dictation_finished` and the product events below.
 
 ## Product events

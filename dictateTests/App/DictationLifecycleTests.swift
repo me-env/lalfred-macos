@@ -86,6 +86,7 @@ struct DictationLifecycleTests {
     func showListening() {}
     func updateListeningLevels(_ levels: ListeningLevels) {}
     func showStatus(message: String, autoHideAfter delay: TimeInterval?) {}
+    func showProcessingCaption(_ caption: String) {}
     func hideIndicator() {}
   }
 

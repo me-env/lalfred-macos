@@ -34,6 +34,15 @@ final class IndicatorPanelController {
     showIndicator(autoHideAfter: delay)
   }
 
+  /// Captions the processing dots; ignored once the pill shows anything else, like the result.
+  func showProcessingCaption(_ caption: String) {
+    guard IndicatorPanelLayout.isProcessing(indicatorController.bubbleContent) else { return }
+    let previousSize = IndicatorPanelLayout.indicatorSize(for: indicatorController.bubbleContent)
+    indicatorController.showSlowProcessing(caption: caption)
+    guard IndicatorPanelLayout.indicatorSize(for: indicatorController.bubbleContent) != previousSize else { return }
+    indicatorController.resize(to: .small, animated: indicatorController.isVisible)
+  }
+
   func hideIndicator() {
     delayedHideTask?.cancel()
     indicatorController.hide()

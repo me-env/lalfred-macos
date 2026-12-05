@@ -48,6 +48,10 @@ final class IndicatorBubblePanelController {
     viewModel.bubbleContent = .status(message: message)
   }
 
+  func showSlowProcessing(caption: String) {
+    viewModel.bubbleContent = .slowProcessing(caption: caption)
+  }
+
   func setShouldAnimateAppearance(_ shouldAnimate: Bool) {
     viewModel.shouldAnimateAppearance = shouldAnimate
   }

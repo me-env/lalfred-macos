@@ -21,6 +21,8 @@ nonisolated enum DiagnosticKey: String, CaseIterable, Sendable {
   case audioDurationSeconds = "audio_duration_s"
   case latencyMilliseconds = "latency_ms"
   case segmentCount = "segment_count"
+  case uploadMilliseconds = "upload_ms"
+  case serverMilliseconds = "server_ms"
   case step
 }
 
