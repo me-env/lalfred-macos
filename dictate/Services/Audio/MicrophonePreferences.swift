@@ -12,8 +12,11 @@ nonisolated struct MicrophonePreferences: Codable, Equatable, Sendable {
   }
 
   struct RememberedMicrophone: Codable, Equatable, Sendable {
-    let uid: String
+    /// Changes when a USB microphone is plugged into another port.
+    var uid: String
     var name: String
+    /// Missing in lists saved before it was remembered.
+    var modelUID: String?
   }
 
   var mode: Mode = .systemDefault
@@ -25,15 +28,49 @@ nonisolated struct MicrophonePreferences: Codable, Equatable, Sendable {
 
   /// Appends the devices not remembered yet, and refreshes the names of the others.
   func remembering(_ devices: [InputDevice]) -> MicrophonePreferences {
-    var updated = self
+    var updated = rebinding(devices)
     for device in devices {
       if let index = updated.priority.firstIndex(where: { $0.uid == device.uid }) {
         updated.priority[index].name = device.name
+        updated.priority[index].modelUID = device.modelUID ?? updated.priority[index].modelUID
       } else {
-        updated.priority.append(RememberedMicrophone(uid: device.uid, name: device.name))
+        updated.priority.append(RememberedMicrophone(device))
       }
     }
     return updated
+  }
+
+  /// Keeps one entry per physical microphone: one plugged into another USB port takes over the
+  /// disconnected entry of its model, in place. Two connected microphones always stay distinct.
+  func rebinding(_ devices: [InputDevice]) -> MicrophonePreferences {
+    let connectedUIDs = Set(devices.map(\.uid))
+    var updated = self
+    updated.priority = Self.collapsingDuplicates(priority, connectedUIDs: connectedUIDs)
+    return devices.reduce(updated) { $0.rebinding($1, connectedUIDs: connectedUIDs) }
+  }
+
+  private func rebinding(_ device: InputDevice, connectedUIDs: Set<String>) -> MicrophonePreferences {
+    guard !priority.contains(where: { $0.uid == device.uid }),
+          let index = priority.firstIndex(where: { !connectedUIDs.contains($0.uid) && $0.isSameModel(as: RememberedMicrophone(device)) }) else {
+      return self
+    }
+    var updated = self
+    updated.priority[index].uid = device.uid
+    return updated
+  }
+
+  /// Merges later entries of the same model into the earlier one, unless both are connected.
+  private static func collapsingDuplicates(
+    _ priority: [RememberedMicrophone],
+    connectedUIDs: Set<String>
+  ) -> [RememberedMicrophone] {
+    priority.reduce(into: []) { kept, microphone in
+      guard let index = kept.firstIndex(where: { $0.isDuplicate(of: microphone, connectedUIDs: connectedUIDs) }) else {
+        kept.append(microphone)
+        return
+      }
+      kept[index] = kept[index].merging(microphone, connectedUIDs: connectedUIDs)
+    }
   }
 
   func moving(uid: String, by offset: Int) -> MicrophonePreferences {
@@ -54,6 +91,33 @@ nonisolated struct MicrophonePreferences: Codable, Equatable, Sendable {
     var updated = self
     updated.priority.removeAll { $0.uid == uid }
     return updated
+  }
+}
+
+extension MicrophonePreferences.RememberedMicrophone {
+  init(_ device: InputDevice) {
+    self.init(uid: device.uid, name: device.name, modelUID: device.modelUID)
+  }
+
+  /// By model when both know it, otherwise by name, for entries saved before the model was.
+  func isSameModel(as other: Self) -> Bool {
+    guard let modelUID, let otherModelUID = other.modelUID else { return name == other.name }
+    return modelUID == otherModelUID
+  }
+
+  func isDuplicate(of other: Self, connectedUIDs: Set<String>) -> Bool {
+    let areBothConnected = connectedUIDs.contains(uid) && connectedUIDs.contains(other.uid)
+    return !areBothConnected && isSameModel(as: other)
+  }
+
+  /// Keeps this entry's position, with the connected uid of the two.
+  func merging(_ duplicate: Self, connectedUIDs: Set<String>) -> Self {
+    var merged = self
+    merged.modelUID = modelUID ?? duplicate.modelUID
+    guard !connectedUIDs.contains(uid), connectedUIDs.contains(duplicate.uid) else { return merged }
+    merged.uid = duplicate.uid
+    merged.name = duplicate.name
+    return merged
   }
 }
 

@@ -15,6 +15,8 @@ nonisolated struct InputDevice: Equatable, Sendable {
   /// Stable across reconnections, unlike `id`.
   let uid: String
   let name: String
+  /// Same for every unit of a model, whatever USB port it is plugged into, unlike `uid`.
+  let modelUID: String?
   let transport: Transport
   /// The Mac's own microphone, as opposed to a built-in input such as the headphone jack.
   let isInternalMic: Bool

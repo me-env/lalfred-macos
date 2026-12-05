@@ -86,4 +86,12 @@ struct MicrophoneSelectorTests {
   @Test func loopbackChosenAsSystemDefaultIsHonored() {
     #expect(select([Devices.loopback, Devices.usbMic], systemDefault: Devices.loopback.id) == Devices.loopback)
   }
+
+  @Test func priorityFollowsAMicrophoneMovedToAnotherUSBPort() {
+    let firstPort = InputDevice(id: 7, uid: "usb-port-1", name: "Pad", modelUID: "pad-model", transport: .usb, isInternalMic: false, isAlive: true)
+    let otherPort = InputDevice(id: 8, uid: "usb-port-2", name: "Pad", modelUID: "pad-model", transport: .usb, isInternalMic: false, isAlive: true)
+    let preferences = priorityList([firstPort, Devices.internalMic])
+    #expect(select([Devices.internalMic, otherPort], systemDefault: Devices.internalMic.id, preferences: preferences) == otherPort)
+  }
 }
+

@@ -71,6 +71,7 @@ nonisolated enum AudioDevices {
       id: device,
       uid: uid,
       name: stringProperty(device, kAudioObjectPropertyName) ?? uid,
+      modelUID: stringProperty(device, kAudioDevicePropertyModelUID),
       transport: transport,
       isInternalMic: transport == .builtIn && !isExternalBuiltInInput(device),
       isAlive: isAlive != 0

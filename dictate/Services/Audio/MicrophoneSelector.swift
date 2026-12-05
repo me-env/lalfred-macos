@@ -14,7 +14,7 @@ nonisolated enum MicrophoneSelector {
   static func select(in context: Context) -> InputDevice? {
     let candidates = usableDevices(in: context)
     guard context.preferences.mode == .priorityList,
-          let preferred = firstPrioritized(context.preferences.priority, in: candidates) else {
+          let preferred = firstPrioritized(context.preferences.rebinding(context.devices).priority, in: candidates) else {
       return selectFollowingSystemDefault(from: candidates, context: context)
     }
     return preferred
