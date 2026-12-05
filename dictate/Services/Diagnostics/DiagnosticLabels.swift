@@ -31,14 +31,14 @@ extension TranscriptionProvider {
   /// The company serving the model.
   nonisolated var diagnosticProviderLabel: StaticString {
     switch self {
-    case .scribeV2: "elevenlabs"
+    case .scribe: "elevenlabs"
     case .voxtral: "mistral"
     }
   }
 
   nonisolated var diagnosticModelLabel: StaticString {
     switch self {
-    case .scribeV2: "scribe_v2"
+    case .scribe: "scribe_v3"
     case .voxtral: "voxtral-small-transcribe-3-0"
     }
   }

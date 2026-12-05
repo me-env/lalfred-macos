@@ -13,7 +13,7 @@ struct DiagnosticsTests {
     .recordingSilent(wasCaptureLost: true, micTransport: .builtIn),
     .transcriptionFailed(
       TranscriptionFailure(TranscriptionError.requestFailed(.elevenLabs, statusCode: 401, message: "secret")),
-      provider: .scribeV2,
+      provider: .scribe,
       willRetry: false
     ),
     .segmentationUnavailable,
@@ -85,7 +85,7 @@ struct DiagnosticsTests {
   }
 
   @Test func finalTranscriptionFailureIsAnError() {
-    let log = DiagnosticLog.transcriptionFailed(TranscriptionFailure(URLError(.timedOut)), provider: .scribeV2, willRetry: false)
+    let log = DiagnosticLog.transcriptionFailed(TranscriptionFailure(URLError(.timedOut)), provider: .scribe, willRetry: false)
     #expect(log.level == .error)
   }
 
@@ -119,7 +119,7 @@ struct DiagnosticsTests {
   }
 
   @Test func metricLeavesOutWhatWasNotMeasured() {
-    let metric = DictationMetric(provider: .scribeV2, micTransport: nil, isRetry: true, outcome: .cancelled)
+    let metric = DictationMetric(provider: .scribe, micTransport: nil, isRetry: true, outcome: .cancelled)
     let wire = Self.wireValues(of: metric.properties)
 
     #expect(Set(wire.keys) == ["outcome", "provider", "model", "is_retry"])

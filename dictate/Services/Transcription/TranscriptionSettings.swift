@@ -2,17 +2,18 @@ import Foundation
 
 
 enum TranscriptionProvider: String, CaseIterable, Identifiable {
-  case scribeV2 = "scribe_v2"
+  /// The stored value predates Scribe v3, so saved settings keep it.
+  case scribe = "scribe_v2"
   case voxtral = "voxtral_mini"
 
-  static let defaultProvider: TranscriptionProvider = .scribeV2
+  static let defaultProvider: TranscriptionProvider = .scribe
 
   var id: String { rawValue }
 
   nonisolated var displayName: String {
     switch self {
-    case .scribeV2:
-      return "Scribe v2"
+    case .scribe:
+      return "Scribe v3"
     case .voxtral:
       return "Voxtral 3"
     }
@@ -21,7 +22,7 @@ enum TranscriptionProvider: String, CaseIterable, Identifiable {
   /// The service whose API key this model needs.
   var apiKeyProvider: APIKeyProvider {
     switch self {
-    case .scribeV2:
+    case .scribe:
       return .elevenLabs
     case .voxtral:
       return .mistral
@@ -30,7 +31,7 @@ enum TranscriptionProvider: String, CaseIterable, Identifiable {
 
   var languageCodeKey: String {
     switch self {
-    case .scribeV2:
+    case .scribe:
       return AppDefaultsKey.languageCodeScribeV2
     case .voxtral:
       return AppDefaultsKey.languageCodeVoxtral
@@ -40,7 +41,7 @@ enum TranscriptionProvider: String, CaseIterable, Identifiable {
   /// Nil when the provider has no transcript edit.
   var transcriptEditKey: String? {
     switch self {
-    case .scribeV2:
+    case .scribe:
       return AppDefaultsKey.transcriptEditScribeV2
     case .voxtral:
       return nil
@@ -50,7 +51,7 @@ enum TranscriptionProvider: String, CaseIterable, Identifiable {
   /// How many dictionary words a request carries at most; the most recently added ones are kept.
   var maxKeyterms: Int {
     switch self {
-    case .scribeV2:
+    case .scribe:
       return KeyTermsStore.maxRequestTerms
     case .voxtral:
       return 100
@@ -60,7 +61,7 @@ enum TranscriptionProvider: String, CaseIterable, Identifiable {
   /// Why this provider doesn't receive a dictionary term; nil when the term is sent.
   nonisolated func ignoredKeytermReason(_ term: String) -> String? {
     switch self {
-    case .scribeV2:
+    case .scribe:
       return nil
     case .voxtral:
       let hasSeparator = term.contains { $0.isWhitespace || $0 == "," }
@@ -71,7 +72,7 @@ enum TranscriptionProvider: String, CaseIterable, Identifiable {
   /// Codes offered in the main language picker.
   var languageCodes: [String] {
     switch self {
-    case .scribeV2:
+    case .scribe:
       return TranscriptionLanguages.codes
     case .voxtral:
       return TranscriptionLanguages.voxtralCodes

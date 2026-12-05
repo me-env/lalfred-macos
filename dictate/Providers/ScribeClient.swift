@@ -2,7 +2,7 @@ import Foundation
 
 
 struct ScribeClient {
-  private static let apiKeyProvider = TranscriptionProvider.scribeV2.apiKeyProvider
+  private static let apiKeyProvider = TranscriptionProvider.scribe.apiKeyProvider
 
   private let languageCode: String?
   private let transcriptEdit: String?
@@ -100,7 +100,7 @@ struct ScribeClient {
   private func makeForm(keyterms: [String]) -> MultipartFormData {
     var form = MultipartFormData()
 
-    form.appendField("model_id", value: "scribe_v2")
+    form.appendField("model_id", value: "scribe_v3")
     form.appendField("file_format", value: "pcm_s16le_16")
     form.appendField("no_verbatim", value: "true")
     form.appendField("tag_audio_events", value: "false")

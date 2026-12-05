@@ -75,7 +75,7 @@ struct TranscriptionSection: View {
 
   private var caption: String {
     switch provider {
-    case .scribeV2:
+    case .scribe:
       return "Transcript edit applies your instruction to each transcript (up to 2000 characters). It adds 30% to the transcription cost."
     case .voxtral:
       return "Uses your Mistral AI key. Up to 100 dictionary words guide the spelling of names and terms."
@@ -106,7 +106,7 @@ struct TranscriptionSection: View {
 
   private var languageCodeBinding: Binding<String> {
     switch provider {
-    case .scribeV2:
+    case .scribe:
       return $scribeV2LanguageCode
     case .voxtral:
       return $voxtralLanguageCode

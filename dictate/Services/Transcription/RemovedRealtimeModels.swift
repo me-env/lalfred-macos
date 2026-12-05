@@ -4,11 +4,11 @@ import Foundation
 /// same service, so they keep using the API key they set up, along with their Scribe settings.
 enum RemovedRealtimeModels {
   private static let replacements: [String: TranscriptionProvider] = [
-    "scribe_v2_realtime": .scribeV2,
+    "scribe_v2_realtime": .scribe,
     "voxtral_mini_realtime": .voxtral,
   ]
 
-  /// Settings that only the realtime models read, mapped to their Scribe v2 equivalent (nil: dropped).
+  /// Settings that only the realtime models read, mapped to their Scribe equivalent (nil: dropped).
   private static let settingReplacements: [String: String?] = [
     "transcription.scribeV2Realtime.languageCode": AppDefaultsKey.languageCodeScribeV2,
     "transcription.scribeV2Realtime.transcriptEdit": AppDefaultsKey.transcriptEditScribeV2,
@@ -26,7 +26,7 @@ enum RemovedRealtimeModels {
     userDefaults.set(replacement.rawValue, forKey: AppDefaultsKey.transcriptionProvider)
   }
 
-  /// A value already set for Scribe v2 wins over the realtime one.
+  /// A value already set for Scribe wins over the realtime one.
   private static func migrateSettings(in userDefaults: UserDefaults) {
     for (oldKey, newKey) in settingReplacements {
       guard let value = userDefaults.string(forKey: oldKey) else { continue }

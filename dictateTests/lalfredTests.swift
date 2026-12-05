@@ -37,7 +37,7 @@ struct lalfredTests {
     #expect(TranscriptionProvider.voxtral.ignoredKeytermReason("Kubernetes") == nil)
     #expect(TranscriptionProvider.voxtral.ignoredKeytermReason("A: U:") != nil)
     #expect(TranscriptionProvider.voxtral.ignoredKeytermReason("foo,bar") != nil)
-    #expect(TranscriptionProvider.scribeV2.ignoredKeytermReason("A: U:") == nil)
+    #expect(TranscriptionProvider.scribe.ignoredKeytermReason("A: U:") == nil)
   }
 
   @Test func removedRealtimeModelsMoveToTheBatchModelOfTheSameService() {
@@ -52,7 +52,7 @@ struct lalfredTests {
     scribeUser.set("Use digits", forKey: "transcription.scribeV2Realtime.transcriptEdit")
     scribeUser.set("Keep mine", forKey: AppDefaultsKey.transcriptEditScribeV2)
     RemovedRealtimeModels.migrate(in: scribeUser)
-    #expect(scribeUser.string(forKey: AppDefaultsKey.transcriptionProvider) == TranscriptionProvider.scribeV2.rawValue)
+    #expect(scribeUser.string(forKey: AppDefaultsKey.transcriptionProvider) == TranscriptionProvider.scribe.rawValue)
     #expect(scribeUser.string(forKey: AppDefaultsKey.languageCodeScribeV2) == "fr")
     #expect(scribeUser.string(forKey: AppDefaultsKey.transcriptEditScribeV2) == "Keep mine")
     #expect(scribeUser.string(forKey: "transcription.scribeV2Realtime.languageCode") == nil)

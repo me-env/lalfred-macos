@@ -42,7 +42,7 @@ messages below.
 `disruption` is one of `device_lost`, `format_changed`, `start_timed_out`, `stalled`, `silent`.
 `error_category` is one of `missing_api_key`, `invalid_response`, `http_error`, `network` (with the
 `URLError` code), `recording`, `other`. `provider` is `elevenlabs` or `mistral`, `model` is
-`scribe_v2` or `voxtral-small-transcribe-3-0`.
+`scribe_v3` or `voxtral-small-transcribe-3-0`.
 
 The SDK adds to each record the anonymous distinct id (`posthogDistinctId`), the session id,
 `app.state`, and per batch the OS name and version, app version and SDK version.
