@@ -93,5 +93,15 @@ struct MicrophoneSelectorTests {
     let preferences = priorityList([firstPort, Devices.internalMic])
     #expect(select([Devices.internalMic, otherPort], systemDefault: Devices.internalMic.id, preferences: preferences) == otherPort)
   }
-}
 
+  @Test func priorityPicksTheEntryByAnyOfItsUIDs() {
+    let otherPort = InputDevice(id: 8, uid: "usb-port-2", name: "Pad", modelUID: "pad-model", transport: .usb, isInternalMic: false, isAlive: true)
+    var preferences = MicrophonePreferences()
+    preferences.mode = .priorityList
+    preferences.priority = [
+      MicrophonePreferences.RememberedMicrophone(uids: ["usb-port-1", "usb-port-2"], name: "Pad", modelUID: "pad-model"),
+      MicrophonePreferences.RememberedMicrophone(Devices.internalMic),
+    ]
+    #expect(select([Devices.internalMic, otherPort], systemDefault: Devices.internalMic.id, preferences: preferences) == otherPort)
+  }
+}

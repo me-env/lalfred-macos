@@ -14,7 +14,7 @@ nonisolated enum MicrophoneSelector {
   static func select(in context: Context) -> InputDevice? {
     let candidates = usableDevices(in: context)
     guard context.preferences.mode == .priorityList,
-          let preferred = firstPrioritized(context.preferences.rebinding(context.devices).priority, in: candidates) else {
+          let preferred = firstPrioritized(context.preferences.rememberingPorts(of: context.devices).priority, in: candidates) else {
       return selectFollowingSystemDefault(from: candidates, context: context)
     }
     return preferred
@@ -32,7 +32,7 @@ nonisolated enum MicrophoneSelector {
     _ priority: [MicrophonePreferences.RememberedMicrophone],
     in candidates: [InputDevice]
   ) -> InputDevice? {
-    priority.lazy.compactMap { remembered in candidates.first { $0.uid == remembered.uid } }.first
+    priority.lazy.compactMap { $0.connectedDevice(among: candidates) }.first
   }
 
   private static func selectFollowingSystemDefault(from candidates: [InputDevice], context: Context) -> InputDevice? {

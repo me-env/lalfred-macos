@@ -19,35 +19,35 @@ struct MicrophonePreferencesTests {
     let preferences = MicrophonePreferences()
       .remembering([Devices.usbMic, Devices.airPods])
       .remembering([Devices.airPods, renamed, Devices.internalMic])
-    #expect(preferences.priority.map(\.uid) == ["usb", "airpods", "internal"])
+    #expect(preferences.priority.map(\.id) == ["usb", "airpods", "internal"])
     #expect(preferences.priority.first?.name == "Yeti X")
   }
 
   @Test func movingReordersWithinBounds() {
     let preferences = MicrophonePreferences().remembering([Devices.usbMic, Devices.airPods, Devices.internalMic])
-    #expect(preferences.moving(uid: "internal", by: -1).priority.map(\.uid) == ["usb", "internal", "airpods"])
-    #expect(preferences.moving(uid: "usb", by: -1).priority.map(\.uid) == ["usb", "airpods", "internal"])
-    #expect(preferences.moving(uid: "usb", by: 5).priority.map(\.uid) == ["airpods", "internal", "usb"])
+    #expect(preferences.moving(id: "internal", by: -1).priority.map(\.id) == ["usb", "internal", "airpods"])
+    #expect(preferences.moving(id: "usb", by: -1).priority.map(\.id) == ["usb", "airpods", "internal"])
+    #expect(preferences.moving(id: "usb", by: 5).priority.map(\.id) == ["airpods", "internal", "usb"])
   }
 
   @Test func movingToIndexPlacesTheMicrophoneThere() {
     let preferences = MicrophonePreferences().remembering([Devices.usbMic, Devices.airPods, Devices.internalMic])
-    #expect(preferences.moving(uid: "internal", toIndex: 0).priority.map(\.uid) == ["internal", "usb", "airpods"])
-    #expect(preferences.moving(uid: "usb", toIndex: 2).priority.map(\.uid) == ["airpods", "internal", "usb"])
-    #expect(preferences.moving(uid: "usb", toIndex: 1).priority.map(\.uid) == ["airpods", "usb", "internal"])
-    #expect(preferences.moving(uid: "airpods", toIndex: 1) == preferences)
+    #expect(preferences.moving(id: "internal", toIndex: 0).priority.map(\.id) == ["internal", "usb", "airpods"])
+    #expect(preferences.moving(id: "usb", toIndex: 2).priority.map(\.id) == ["airpods", "internal", "usb"])
+    #expect(preferences.moving(id: "usb", toIndex: 1).priority.map(\.id) == ["airpods", "usb", "internal"])
+    #expect(preferences.moving(id: "airpods", toIndex: 1) == preferences)
   }
 
   @Test func movingToIndexClampsAndIgnoresUnknownMicrophones() {
     let preferences = MicrophonePreferences().remembering([Devices.usbMic, Devices.airPods, Devices.internalMic])
-    #expect(preferences.moving(uid: "airpods", toIndex: -3).priority.map(\.uid) == ["airpods", "usb", "internal"])
-    #expect(preferences.moving(uid: "airpods", toIndex: 9).priority.map(\.uid) == ["usb", "internal", "airpods"])
-    #expect(preferences.moving(uid: "unknown", toIndex: 0) == preferences)
+    #expect(preferences.moving(id: "airpods", toIndex: -3).priority.map(\.id) == ["airpods", "usb", "internal"])
+    #expect(preferences.moving(id: "airpods", toIndex: 9).priority.map(\.id) == ["usb", "internal", "airpods"])
+    #expect(preferences.moving(id: "unknown", toIndex: 0) == preferences)
   }
 
   @Test func removingForgetsTheMicrophone() {
     let preferences = MicrophonePreferences().remembering([Devices.usbMic, Devices.airPods])
-    #expect(preferences.removing(uid: "usb").priority.map(\.uid) == ["airpods"])
+    #expect(preferences.removing(id: "usb").priority.map(\.id) == ["airpods"])
   }
 
   private static let dualSenseModel = "DualSense Wireless Controller:054C:0CE6"
@@ -64,54 +64,63 @@ struct MicrophonePreferencesTests {
     )
   }
 
-  @Test func portChangeRebindsTheRememberedEntryInPlace() {
+  @Test func newPortIsAddedToTheSameEntry() {
     let firstPort = dualSense(port: "2110000")
     let otherPort = dualSense(port: "2120000")
     let preferences = MicrophonePreferences()
       .remembering([firstPort, Devices.internalMic])
       .remembering([otherPort, Devices.internalMic])
-    #expect(preferences.priority.map(\.uid) == [otherPort.uid, "internal"])
+    #expect(preferences.priority.map(\.uids) == [[firstPort.uid, otherPort.uid], ["internal"]])
   }
 
-  @Test func twoIdenticalConnectedMicrophonesStayDistinct() {
+  @Test func reconnectingOnTheOldPortMatchesTheSameEntry() {
+    let firstPort = dualSense(port: "2110000")
+    let otherPort = dualSense(port: "2120000")
+    let preferences = MicrophonePreferences().remembering([firstPort]).remembering([otherPort])
+    #expect(preferences.remembering([firstPort]) == preferences)
+  }
+
+  @Test func twoIdenticalConnectedMicrophonesStaySeparate() {
     let first = dualSense(port: "2110000", id: 7)
     let second = dualSense(port: "2120000", id: 8)
     let preferences = MicrophonePreferences().remembering([first]).remembering([first, second])
-    #expect(preferences.priority.map(\.uid) == [first.uid, second.uid])
-    #expect(preferences.remembering([first, second]) == preferences)
+    #expect(preferences.priority.map(\.uids) == [[first.uid], [second.uid]])
+    #expect(preferences.remembering([second]) == preferences)
   }
 
-  @Test func legacyEntryMergesByNameOnlyWhenDisconnected() {
-    let legacy = MicrophonePreferences.RememberedMicrophone(uid: "old-port", name: "DualSense Wireless Controller")
-    var preferences = MicrophonePreferences()
-    preferences.priority = [legacy, MicrophonePreferences.RememberedMicrophone(Devices.internalMic)]
-    let moved = dualSense(port: "2120000")
-
-    let rebound = preferences.remembering([moved])
-    #expect(rebound.priority.map(\.uid) == [moved.uid, "internal"])
-    #expect(rebound.priority.first?.modelUID == Self.dualSenseModel)
-
-    let legacyStillConnected = InputDevice(
-      id: 9, uid: "old-port", name: legacy.name, modelUID: nil, transport: .usb, isInternalMic: false, isAlive: true
-    )
-    #expect(preferences.remembering([legacyStillConnected, moved]).priority.map(\.uid) == ["old-port", "internal", moved.uid])
+  @Test func listSavedWithASingleUIDDecodes() throws {
+    let json = #"{"mode":"priorityList","priority":[{"uid":"usb","name":"Yeti","modelUID":"yeti-model"}],"avoidBluetoothMicrophone":true}"#
+    let decoded = try JSONDecoder().decode(MicrophonePreferences.self, from: Data(json.utf8))
+    #expect(decoded.priority == [MicrophonePreferences.RememberedMicrophone(uids: ["usb"], name: "Yeti", modelUID: "yeti-model")])
   }
 
-  @Test func savedDuplicatesCollapseIntoTheHigherPriorityPositionWithTheConnectedUID() {
+  @Test func legacyDuplicatesMergeIntoTheHigherPriorityEntry() {
     let connected = dualSense(port: "2120000")
     var preferences = MicrophonePreferences()
     preferences.priority = [
-      MicrophonePreferences.RememberedMicrophone(uid: "old-port", name: "DualSense Wireless Controller"),
+      MicrophonePreferences.RememberedMicrophone(uids: ["old-port"], name: "DualSense Wireless Controller"),
       MicrophonePreferences.RememberedMicrophone(Devices.internalMic),
-      MicrophonePreferences.RememberedMicrophone(connected),
+      MicrophonePreferences.RememberedMicrophone(uids: [connected.uid], name: "DualSense Wireless Controller"),
     ]
-    #expect(preferences.remembering([connected]).priority.map(\.uid) == [connected.uid, "internal"])
-    #expect(preferences.remembering([]).priority.map(\.uid) == ["old-port", "internal"])
+    #expect(preferences.remembering([connected]).priority.map(\.uids) == [["old-port", connected.uid], ["internal"]])
   }
 
-  @Test func listSavedWithoutModelDecodes() throws {
-    let json = #"{"mode":"priorityList","priority":[{"uid":"usb","name":"Yeti"}],"avoidBluetoothMicrophone":true}"#
-    let decoded = try JSONDecoder().decode(MicrophonePreferences.self, from: Data(json.utf8))
-    #expect(decoded.priority == [MicrophonePreferences.RememberedMicrophone(uid: "usb", name: "Yeti", modelUID: nil)])
+  @Test func legacyDuplicatesBothConnectedStaySeparate() {
+    let first = dualSense(port: "2110000", id: 7)
+    let second = dualSense(port: "2120000", id: 8)
+    var preferences = MicrophonePreferences()
+    preferences.priority = [
+      MicrophonePreferences.RememberedMicrophone(uids: [first.uid], name: "DualSense Wireless Controller"),
+      MicrophonePreferences.RememberedMicrophone(uids: [second.uid], name: "DualSense Wireless Controller"),
+    ]
+    #expect(preferences.remembering([first, second]).priority.map(\.uids) == [[first.uid], [second.uid]])
+  }
+
+  @Test func connectedDeviceIsFoundByAnyOfTheEntryUIDs() {
+    let otherPort = dualSense(port: "2120000")
+    let microphone = MicrophonePreferences.RememberedMicrophone(uids: ["old-port", otherPort.uid], name: otherPort.name)
+    #expect(microphone.connectedDevice(among: [Devices.internalMic, otherPort]) == otherPort)
+    #expect(microphone.isConnected(among: [otherPort.uid]))
+    #expect(!microphone.isConnected(among: ["internal"]))
   }
 }

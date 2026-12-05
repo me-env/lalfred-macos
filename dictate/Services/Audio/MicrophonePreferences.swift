@@ -11,12 +11,19 @@ nonisolated struct MicrophonePreferences: Codable, Equatable, Sendable {
     case priorityList
   }
 
-  struct RememberedMicrophone: Codable, Equatable, Sendable {
-    /// Changes when a USB microphone is plugged into another port.
-    var uid: String
+  /// One physical microphone, known under one uid per USB port it has been plugged into.
+  struct RememberedMicrophone: Codable, Equatable, Sendable, Identifiable {
+    /// Never empty; the first one identifies the entry.
+    var uids: [String]
     var name: String
     /// Missing in lists saved before it was remembered.
     var modelUID: String?
+
+    var id: String { uids[0] }
+
+    private enum CodingKeys: String, CodingKey {
+      case uids, name, modelUID
+    }
   }
 
   var mode: Mode = .systemDefault
@@ -26,98 +33,118 @@ nonisolated struct MicrophonePreferences: Codable, Equatable, Sendable {
   /// would switch the headphones to their lower quality call mode.
   var avoidBluetoothMicrophone = true
 
-  /// Appends the devices not remembered yet, and refreshes the names of the others.
+  /// Remembers the ports of known microphones, then appends the microphones not remembered yet.
   func remembering(_ devices: [InputDevice]) -> MicrophonePreferences {
-    var updated = rebinding(devices)
-    for device in devices {
-      if let index = updated.priority.firstIndex(where: { $0.uid == device.uid }) {
-        updated.priority[index].name = device.name
-        updated.priority[index].modelUID = device.modelUID ?? updated.priority[index].modelUID
-      } else {
-        updated.priority.append(RememberedMicrophone(device))
-      }
-    }
+    var updated = rememberingPorts(of: devices)
+    let rememberedUIDs = Set(updated.priority.flatMap(\.uids))
+    updated.priority += devices.filter { !rememberedUIDs.contains($0.uid) }.map(RememberedMicrophone.init)
     return updated
   }
 
-  /// Keeps one entry per physical microphone: one plugged into another USB port takes over the
-  /// disconnected entry of its model, in place. Two connected microphones always stay distinct.
-  func rebinding(_ devices: [InputDevice]) -> MicrophonePreferences {
+  /// Adds a device seen on a new port to the entry of its model that has no other port connected,
+  /// so two identical microphones connected together stay two entries.
+  func rememberingPorts(of devices: [InputDevice]) -> MicrophonePreferences {
     let connectedUIDs = Set(devices.map(\.uid))
     var updated = self
-    updated.priority = Self.collapsingDuplicates(priority, connectedUIDs: connectedUIDs)
-    return devices.reduce(updated) { $0.rebinding($1, connectedUIDs: connectedUIDs) }
-  }
-
-  private func rebinding(_ device: InputDevice, connectedUIDs: Set<String>) -> MicrophonePreferences {
-    guard !priority.contains(where: { $0.uid == device.uid }),
-          let index = priority.firstIndex(where: { !connectedUIDs.contains($0.uid) && $0.isSameModel(as: RememberedMicrophone(device)) }) else {
-      return self
+    updated.priority = Self.mergingLegacyDuplicates(priority, connectedUIDs: connectedUIDs)
+    for device in devices {
+      guard let index = updated.entryIndex(for: device, connectedUIDs: connectedUIDs) else { continue }
+      updated.priority[index].remember(device)
     }
-    var updated = self
-    updated.priority[index].uid = device.uid
     return updated
   }
 
-  /// Merges later entries of the same model into the earlier one, unless both are connected.
-  private static func collapsingDuplicates(
+  private func entryIndex(for device: InputDevice, connectedUIDs: Set<String>) -> Int? {
+    priority.firstIndex { $0.uids.contains(device.uid) }
+      ?? priority.firstIndex { $0.isSameModel(as: device) && !$0.isConnected(among: connectedUIDs) }
+  }
+
+  /// Lists saved before ports were remembered hold one entry per port: those merge into the first
+  /// one, unless both are connected.
+  private static func mergingLegacyDuplicates(
     _ priority: [RememberedMicrophone],
     connectedUIDs: Set<String>
   ) -> [RememberedMicrophone] {
     priority.reduce(into: []) { kept, microphone in
-      guard let index = kept.firstIndex(where: { $0.isDuplicate(of: microphone, connectedUIDs: connectedUIDs) }) else {
+      guard let index = kept.firstIndex(where: { $0.isLegacyDuplicate(of: microphone, connectedUIDs: connectedUIDs) }) else {
         kept.append(microphone)
         return
       }
-      kept[index] = kept[index].merging(microphone, connectedUIDs: connectedUIDs)
+      kept[index].uids += microphone.uids
     }
   }
 
-  func moving(uid: String, by offset: Int) -> MicrophonePreferences {
-    guard let index = priority.firstIndex(where: { $0.uid == uid }) else { return self }
-    return moving(uid: uid, toIndex: index + offset)
+  func moving(id: RememberedMicrophone.ID, by offset: Int) -> MicrophonePreferences {
+    guard let index = priority.firstIndex(where: { $0.id == id }) else { return self }
+    return moving(id: id, toIndex: index + offset)
   }
 
   /// Moves the microphone so it ends up at `destination` in the list, clamped to the list's bounds.
-  func moving(uid: String, toIndex destination: Int) -> MicrophonePreferences {
-    guard let index = priority.firstIndex(where: { $0.uid == uid }) else { return self }
+  func moving(id: RememberedMicrophone.ID, toIndex destination: Int) -> MicrophonePreferences {
+    guard let index = priority.firstIndex(where: { $0.id == id }) else { return self }
     var updated = self
     let microphone = updated.priority.remove(at: index)
     updated.priority.insert(microphone, at: min(max(destination, 0), updated.priority.count))
     return updated
   }
 
-  func removing(uid: String) -> MicrophonePreferences {
+  func removing(id: RememberedMicrophone.ID) -> MicrophonePreferences {
     var updated = self
-    updated.priority.removeAll { $0.uid == uid }
+    updated.priority.removeAll { $0.id == id }
     return updated
   }
 }
 
 extension MicrophonePreferences.RememberedMicrophone {
+  private enum LegacyCodingKeys: String, CodingKey {
+    case uid
+  }
+
   init(_ device: InputDevice) {
-    self.init(uid: device.uid, name: device.name, modelUID: device.modelUID)
+    self.init(uids: [device.uid], name: device.name, modelUID: device.modelUID)
+  }
+
+  /// Reads lists saved with a single `uid` per microphone.
+  init(from decoder: Decoder) throws {
+    let container = try decoder.container(keyedBy: CodingKeys.self)
+    let uids = try container.decodeIfPresent([String].self, forKey: .uids)
+      ?? [decoder.container(keyedBy: LegacyCodingKeys.self).decode(String.self, forKey: .uid)]
+    guard !uids.isEmpty else {
+      throw DecodingError.dataCorruptedError(forKey: .uids, in: container, debugDescription: "A microphone needs a uid")
+    }
+    self.init(
+      uids: uids,
+      name: try container.decode(String.self, forKey: .name),
+      modelUID: try container.decodeIfPresent(String.self, forKey: .modelUID)
+    )
+  }
+
+  func isConnected(among connectedUIDs: Set<String>) -> Bool {
+    uids.contains(where: connectedUIDs.contains)
+  }
+
+  func connectedDevice(among devices: [InputDevice]) -> InputDevice? {
+    devices.first { uids.contains($0.uid) }
   }
 
   /// By model when both know it, otherwise by name, for entries saved before the model was.
-  func isSameModel(as other: Self) -> Bool {
-    guard let modelUID, let otherModelUID = other.modelUID else { return name == other.name }
-    return modelUID == otherModelUID
+  func isSameModel(as device: InputDevice) -> Bool {
+    guard let modelUID, let deviceModelUID = device.modelUID else { return name == device.name }
+    return modelUID == deviceModelUID
   }
 
-  func isDuplicate(of other: Self, connectedUIDs: Set<String>) -> Bool {
-    let areBothConnected = connectedUIDs.contains(uid) && connectedUIDs.contains(other.uid)
-    return !areBothConnected && isSameModel(as: other)
+  /// Entries saved before the model was remembered, so identical microphones remembered since stay apart.
+  func isLegacyDuplicate(of other: Self, connectedUIDs: Set<String>) -> Bool {
+    let isLegacy = modelUID == nil || other.modelUID == nil
+    let areBothConnected = isConnected(among: connectedUIDs) && other.isConnected(among: connectedUIDs)
+    return isLegacy && !areBothConnected && name == other.name
   }
 
-  /// Keeps this entry's position, with the connected uid of the two.
-  func merging(_ duplicate: Self, connectedUIDs: Set<String>) -> Self {
-    var merged = self
-    merged.modelUID = modelUID ?? duplicate.modelUID
-    guard !connectedUIDs.contains(uid), connectedUIDs.contains(duplicate.uid) else { return merged }
-    merged.uid = duplicate.uid
-    merged.name = duplicate.name
-    return merged
+  mutating func remember(_ device: InputDevice) {
+    name = device.name
+    modelUID = device.modelUID ?? modelUID
+    guard !uids.contains(device.uid) else { return }
+    uids.append(device.uid)
   }
 }
 

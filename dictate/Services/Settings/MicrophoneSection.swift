@@ -11,8 +11,8 @@ struct MicrophoneSection: View {
   @State private var systemDefault: AudioDeviceID?
   @State private var isLidClosed = false
   /// The microphone being dragged, while the pointer is over the list.
-  @State private var draggedUID: String?
-  @State private var rowFrames: [String: CGRect] = [:]
+  @State private var draggedID: MicrophonePreferences.RememberedMicrophone.ID?
+  @State private var rowFrames: [MicrophonePreferences.RememberedMicrophone.ID: CGRect] = [:]
 
   var body: some View {
     SectionBoxWithTitle("Microphone", caption: "A dictation keeps its microphone until it disconnects.") {
@@ -80,15 +80,15 @@ struct MicrophoneSection: View {
         .font(.caption)
         .foregroundStyle(.secondary)
       VStack(spacing: 6) {
-        ForEach(Array(preferences.priority.enumerated()), id: \.element.uid) { index, microphone in
-          priorityRow(microphone, rank: index + 1, isInUse: microphone.uid == inUseUID)
+        ForEach(Array(preferences.priority.enumerated()), id: \.element.id) { index, microphone in
+          priorityRow(microphone, rank: index + 1, isInUse: microphone.uids.contains { $0 == inUseUID })
         }
       }
       .coordinateSpace(.named(Self.listSpace))
       .onDrop(of: [.text], delegate: MicrophoneListDropDelegate(
-        resume: { draggedUID = $0 },
+        resume: { draggedID = $0 },
         reorder: reorder(at:),
-        end: { draggedUID = nil }
+        end: { draggedID = nil }
       ))
     }
   }
@@ -102,16 +102,16 @@ struct MicrophoneSection: View {
       rank: rank,
       count: preferences.priority.count,
       name: microphone.name,
-      device: devices.first { $0.uid == microphone.uid },
+      device: microphone.connectedDevice(among: devices),
       isInUse: isInUse,
-      isDragged: draggedUID == microphone.uid,
-      move: { index in move(microphone.uid, to: index) },
-      remove: { save(preferences.removing(uid: microphone.uid)) }
+      isDragged: draggedID == microphone.id,
+      move: { index in move(microphone.id, to: index) },
+      remove: { save(preferences.removing(id: microphone.id)) }
     )
     .onGeometryChange(for: CGRect.self) { $0.frame(in: .named(Self.listSpace)) } action: { frame in
-      rowFrames[microphone.uid] = frame
+      rowFrames[microphone.id] = frame
     }
-    .onDrag { startDragging(microphone.uid) }
+    .onDrag { startDragging(microphone.id) }
   }
 
   private var modeBinding: Binding<MicrophonePreferences.Mode> {
@@ -121,27 +121,27 @@ struct MicrophoneSection: View {
     )
   }
 
-  private func startDragging(_ uid: String) -> NSItemProvider {
-    draggedUID = uid
-    return NSItemProvider(object: uid as NSString)
+  private func startDragging(_ id: MicrophonePreferences.RememberedMicrophone.ID) -> NSItemProvider {
+    draggedID = id
+    return NSItemProvider(object: id as NSString)
   }
 
   private func reorder(at location: CGPoint) {
-    guard let draggedUID,
+    guard let draggedID,
           let destination = MicrophoneListReorder.destinationIndex(
-            dragging: draggedUID,
+            dragging: draggedID,
             pointerY: location.y,
-            order: preferences.priority.map(\.uid),
+            order: preferences.priority.map(\.id),
             frames: rowFrames
           ) else {
       return
     }
-    move(draggedUID, to: destination)
+    move(draggedID, to: destination)
   }
 
-  private func move(_ uid: String, to index: Int) {
+  private func move(_ id: MicrophonePreferences.RememberedMicrophone.ID, to index: Int) {
     withAnimation(.snappy(duration: 0.2)) {
-      save(preferences.moving(uid: uid, toIndex: index))
+      save(preferences.moving(id: id, toIndex: index))
     }
   }
 
@@ -174,10 +174,10 @@ private struct MicrophoneListDropDelegate: DropDelegate {
 
   func dropEntered(info: DropInfo) {
     guard let provider = info.itemProviders(for: [.text]).first else { return }
-    _ = provider.loadObject(ofClass: NSString.self) { uid, _ in
-      guard let uid = uid as? NSString else { return }
-      let draggedUID = uid as String
-      Task { @MainActor in resume(draggedUID) }
+    _ = provider.loadObject(ofClass: NSString.self) { id, _ in
+      guard let id = id as? NSString else { return }
+      let draggedID = id as String
+      Task { @MainActor in resume(draggedID) }
     }
   }
 
