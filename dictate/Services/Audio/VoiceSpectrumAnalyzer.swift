@@ -1,12 +1,24 @@
 import Accelerate
 
-/// Measures how much of the latest audio falls in each voice band. The bands split 100 Hz...8 kHz
-/// on a log scale. Samples are only copied as they arrive; the FFT runs when a level is reported.
-/// Every buffer is allocated up front, so it is safe on the capture callback queue.
+/// The voice energy of one frame, in dBFS.
+nonisolated struct VoiceSpectrumLevels: Equatable, Sendable {
+  /// Power in the speech band only, so hum, rumble and hiss do not count.
+  let speechDecibels: Float
+  /// Power in each bar's band; lanes past the bands hold silence.
+  let bandDecibels: SIMD8<Float>
+}
+
+/// Measures how much of the latest audio is voice. The bars' bands split the voice range
+/// 100 Hz...4 kHz on a log scale; the speech band, 300 Hz...3.4 kHz, is where voices carry most of
+/// their energy while fans, mains hum and hiss carry little. Samples are only copied as they arrive;
+/// the FFT runs when a level is reported. Every buffer is allocated up front, so it is safe on the
+/// capture callback queue.
 nonisolated final class VoiceSpectrumAnalyzer {
   /// 32 ms at 16 kHz, about one report interval.
   static let frameLength = 512
-  static let bandEdgesHertz: [Float] = [100, 208, 431, 894, 1856, 3852, 8000]
+  static let voiceRangeHertz: ClosedRange<Float> = 100...4_000
+  static let speechRangeHertz: ClosedRange<Float> = 300...3_400
+  static let bandEdgesHertz = logSpacedEdges(across: voiceRangeHertz, bandCount: ListeningLevels.bandCount)
   private static let log2FrameLength = vDSP_Length(9)
   private static let binCount = frameLength / 2
 
@@ -21,6 +33,7 @@ nonisolated final class VoiceSpectrumAnalyzer {
   private let imaginary: UnsafeMutableBufferPointer<Float>
   private let binPowers: UnsafeMutableBufferPointer<Float>
   private let bandBins: [Range<Int>]
+  private let speechBins: Range<Int>
   /// Turns a sum of vDSP bin magnitudes into a mean square, so a sine reads like its RMS.
   private let powerScale: Float
 
@@ -35,7 +48,8 @@ nonisolated final class VoiceSpectrumAnalyzer {
     real = Self.allocateZeroed(Self.binCount)
     imaginary = Self.allocateZeroed(Self.binCount)
     binPowers = Self.allocateZeroed(Self.binCount)
-    bandBins = Self.bandBins(sampleRate: sampleRate)
+    bandBins = Self.bins(between: Self.bandEdgesHertz, sampleRate: sampleRate)
+    speechBins = Self.bins(in: Self.speechRangeHertz, sampleRate: sampleRate)
     powerScale = Self.fillWindow(window)
   }
 
@@ -54,13 +68,17 @@ nonisolated final class VoiceSpectrumAnalyzer {
     nextWriteIndex = (nextWriteIndex + keptCount) % Self.frameLength
   }
 
-  /// The power in each band of the latest frame, in dBFS; lanes past the bands are unused.
-  func bandDecibels() -> SIMD8<Float> {
+  /// Analyzes the latest frame with one FFT.
+  func measure() -> VoiceSpectrumLevels {
     copyWindowedFrame()
     computeBinPowers()
+    return VoiceSpectrumLevels(speechDecibels: decibels(of: speechBins), bandDecibels: bandDecibels())
+  }
+
+  private func bandDecibels() -> SIMD8<Float> {
     var decibels = SIMD8<Float>(repeating: SpeechLevelNormalizer.silenceDecibels)
     for (band, bins) in bandBins.enumerated() {
-      decibels[band] = Self.decibels(ofMeanSquare: sum(of: bins) * powerScale)
+      decibels[band] = self.decibels(of: bins)
     }
     return decibels
   }
@@ -84,21 +102,31 @@ nonisolated final class VoiceSpectrumAnalyzer {
     vDSP_zvmags(&split, 1, binPowers.baseAddress!, 1, vDSP_Length(Self.binCount))
   }
 
-  private func sum(of bins: Range<Int>) -> Float {
+  private func decibels(of bins: Range<Int>) -> Float {
     var total: Float = 0
     vDSP_sve(binPowers.baseAddress! + bins.lowerBound, 1, &total, vDSP_Length(bins.count))
-    return total
+    return 10 * log10(max(total * powerScale, 1e-10))
   }
 
-  private static func decibels(ofMeanSquare meanSquare: Float) -> Float {
-    10 * log10(max(meanSquare, 1e-10))
+  /// `bandCount + 1` edges; every band spans the same pitch interval, so low voices and high
+  /// formants spread evenly across the bars.
+  static func logSpacedEdges(across range: ClosedRange<Float>, bandCount: Int) -> [Float] {
+    let ratio = range.upperBound / range.lowerBound
+    return (0...bandCount).map { index in
+      range.lowerBound * pow(ratio, Float(index) / Float(bandCount))
+    }
   }
 
-  /// A bin belongs to the band its center frequency falls in.
-  private static func bandBins(sampleRate: Float) -> [Range<Int>] {
+  private static func bins(between edgesHertz: [Float], sampleRate: Float) -> [Range<Int>] {
+    zip(edgesHertz, edgesHertz.dropFirst()).map { bins(in: $0...$1, sampleRate: sampleRate) }
+  }
+
+  /// A bin belongs to the range its center frequency falls in; never empty.
+  static func bins(in hertz: ClosedRange<Float>, sampleRate: Float) -> Range<Int> {
     let binHertz = sampleRate / Float(frameLength)
-    let edgeBins = bandEdgesHertz.map { min(Int(($0 / binHertz).rounded(.up)), binCount) }
-    return zip(edgeBins, edgeBins.dropFirst()).map { $0..<max($1, $0 + 1) }
+    let lower = min(Int((hertz.lowerBound / binHertz).rounded(.up)), binCount - 1)
+    let upper = min(Int((hertz.upperBound / binHertz).rounded(.up)), binCount)
+    return lower..<max(upper, lower + 1)
   }
 
   /// Fills a Hann window scaled for Int16 input; returns the matching power scale.

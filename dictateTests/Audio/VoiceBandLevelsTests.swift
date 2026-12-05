@@ -8,6 +8,7 @@ struct VoiceBandLevelsTests {
   private static let chunkLength = 320
   private static let chunkNanoseconds: UInt64 = 20_000_000
   private static let lowBands = [0, 1]
+  private static let midBands = [2, 3]
   private static let highBands = [4, 5]
 
   /// Deterministic white noise in -1...1.
@@ -32,12 +33,18 @@ struct VoiceBandLevelsTests {
     }
 
     func sample(at index: Int, noise: inout Noise) -> Float {
-      let time = Float(index) / VoiceBandLevelsTests.sampleRate
       let toneSum = tones.reduce(Float(0)) { sum, tone in
-        sum + amplitude(tone.decibels) * sin(2 * .pi * tone.hertz * time)
+        sum + amplitude(tone.decibels) * sin(2 * .pi * cycles(of: tone.hertz, at: index))
       }
       let noiseValue = noise.next() * (noiseDecibels.map(amplitude) ?? 0)
       return toneSum + noiseValue
+    }
+
+    /// The fraction of a cycle, in Double: a Float phase drifts after a few seconds and smears a
+    /// high tone into broadband noise.
+    private func cycles(of hertz: Float, at index: Int) -> Float {
+      let elapsedCycles = Double(hertz) * Double(index) / Double(VoiceBandLevelsTests.sampleRate)
+      return Float(elapsedCycles.truncatingRemainder(dividingBy: 1))
     }
 
     private func amplitude(_ decibels: Float) -> Float {
@@ -86,16 +93,62 @@ struct VoiceBandLevelsTests {
     return driver.feed(sound, seconds: 1)
   }
 
-  @Test func lowToneLightsTheLowBars() {
-    let reports = steadyReports(of: .tone(200, -20, noise: -70), roomNoise: -70)
+  /// A low voice: its pitch below the speech band, its harmonics inside it.
+  private static let lowVoice = Sound(tones: [(130, -20), (260, -24), (390, -28)], noiseDecibels: -70)
+
+  @Test func lowVoiceLightsTheLowBars() {
+    let reports = steadyReports(of: Self.lowVoice, roomNoise: -70)
     #expect(meanLevel(of: Self.lowBands, in: reports) > 0.6)
     #expect(meanLevel(of: Self.highBands, in: reports) < 0.1)
   }
 
+  @Test func midToneLightsTheMidBars() {
+    let reports = steadyReports(of: .tone(1_000, -20, noise: -70), roomNoise: -70)
+    #expect(meanLevel(of: [Self.midBands[1]], in: reports) > 0.8)
+    #expect(meanLevel(of: [0, 5], in: reports) < 0.1)
+  }
+
   @Test func highToneLightsTheHighBars() {
-    let reports = steadyReports(of: .tone(4_500, -20, noise: -70), roomNoise: -70)
+    let reports = steadyReports(of: .tone(3_000, -20, noise: -70), roomNoise: -70)
     #expect(meanLevel(of: Self.highBands, in: reports) > 0.4)
     #expect(meanLevel(of: Self.lowBands, in: reports) < 0.1)
+  }
+
+  @Test func humBelowTheVoiceKeepsEveryBarAtRest() {
+    for hertz: Float in [50, 60] {
+      let reports = steadyReports(of: .tone(hertz, -10, noise: -70), roomNoise: -70)
+      #expect(reports.allSatisfy { $0 == .silent }, "\(hertz) Hz hum")
+    }
+  }
+
+  @Test func voiceOverLoudHumStillLightsItsBars() {
+    var driver = MeterDriver()
+    let hum = Sound(tones: [(50, -10)], noiseDecibels: -70)
+    driver.feed(hum, seconds: 3)
+    let reports = driver.feed(Sound(tones: [(50, -10), (1_000, -35)], noiseDecibels: -70), seconds: 0.5)
+    #expect(meanLevel(of: [Self.midBands[1]], in: reports) > 0.8)
+  }
+
+  /// 16 kHz capture holds nothing above 8 kHz, so hiss and whine reach the analyzer at 5...8 kHz.
+  @Test func toneAboveTheVoiceKeepsEveryBarAtRest() {
+    for hertz: Float in [5_000, 7_500] {
+      let reports = steadyReports(of: .tone(hertz, -10, noise: -70), roomNoise: -70)
+      #expect(reports.allSatisfy { $0 == .silent }, "\(hertz) Hz tone")
+    }
+  }
+
+  @Test func barsSpreadTheVoiceRangeOnALogScale() {
+    let edges = VoiceSpectrumAnalyzer.bandEdgesHertz
+    #expect(edges.count == ListeningLevels.bandCount + 1)
+    #expect(abs(edges[0] - 100) < 0.01)
+    #expect(abs(edges[ListeningLevels.bandCount] - 4_000) < 0.5)
+    let ratios = zip(edges, edges.dropFirst()).map { $1 / $0 }
+    #expect(ratios.allSatisfy { abs($0 - ratios[0]) < 0.001 })
+  }
+
+  @Test func binsCoverTheirRangeByCenterFrequency() {
+    #expect(VoiceSpectrumAnalyzer.bins(in: 300...3_400, sampleRate: 16_000) == 10..<109)
+    #expect(VoiceSpectrumAnalyzer.bins(in: 7_990...8_000, sampleRate: 16_000) == 255..<256)
   }
 
   @Test func silenceKeepsEveryBarAtRest() {
@@ -129,8 +182,8 @@ struct VoiceBandLevelsTests {
     driver.feed(.noise(noise), seconds: 1)
     var reports: [ListeningLevels] = []
     for _ in 0..<8 {
-      reports += driver.feed(.tone(250, loudness, noise: noise), seconds: 0.2)
-      reports += driver.feed(.tone(4_000, loudness, noise: noise), seconds: 0.2)
+      reports += driver.feed(.tone(400, loudness, noise: noise), seconds: 0.2)
+      reports += driver.feed(.tone(3_000, loudness, noise: noise), seconds: 0.2)
     }
     return Array(reports.suffix(40))
   }
@@ -161,7 +214,9 @@ struct VoiceBandLevelsTests {
       Int16((sound.sample(at: index, noise: &noise) * Float(Int16.max)).rounded())
     }
     samples.withUnsafeBufferPointer { analyzer.append($0) }
-    let decibels = analyzer.bandDecibels()
+    let measured = analyzer.measure()
+    let decibels = measured.bandDecibels
+    #expect(abs(measured.speechDecibels - -23) < 1)
     #expect(abs(decibels[3] - -23) < 1)
     #expect(decibels[0] < -60)
     #expect(decibels[5] < -60)
@@ -176,7 +231,7 @@ struct VoiceBandLevelsTests {
         chunk.withUnsafeBufferPointer { samples in
           for _ in 0..<3 { analyzer.append(samples) }
         }
-        _ = analyzer.bandDecibels()
+        _ = analyzer.measure()
       }
     }
     let microsecondsPerReport = Double(duration.components.attoseconds) / 1e12 / Double(reportCount)
