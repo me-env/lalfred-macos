@@ -20,7 +20,7 @@ nonisolated enum TranscriptJoiner {
   /// `text` as it reads after `joined`: the transcriber capitalized it only because it started a request.
   private static func continuing(_ joined: String, with text: String, properNouns: Set<String>) -> String {
     guard !SentenceContinuation.endsSentence(joined) else { return text }
-    return SentenceContinuation.continuingSentence(text, properNouns: properNouns)
+    return SentenceContinuation.continuingSentence(text, after: joined, properNouns: properNouns)
   }
 
   /// Chinese, Japanese and Thai characters, and CJK punctuation.

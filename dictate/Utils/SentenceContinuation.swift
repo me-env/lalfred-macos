@@ -24,14 +24,15 @@ nonisolated enum SentenceContinuation {
   }
 
   /// `text` lowercased at its start, unless its first word keeps its capital anywhere in a sentence:
-  /// an acronym ("OK", "USA"), "I" and its contractions, or a proper noun.
-  static func continuingSentence(_ text: String, properNouns: Set<String> = []) -> String {
+  /// an acronym ("OK", "USA"), "I" and its contractions, or a proper noun. `preceding` is the text
+  /// it continues, if known: alone, a short text's first word is often mistaken for a name.
+  static func continuingSentence(_ text: String, after preceding: String = "", properNouns: Set<String> = []) -> String {
     let word = firstWord(of: text)
     guard word.first?.isUppercase == true,
           !isAcronym(word),
           !isFirstPersonPronoun(word),
           !properNouns.contains(String(word)),
-          !isTaggedAsName(firstWordOf: text) else { return text }
+          !isTaggedAsName(firstWordOf: text, after: preceding) else { return text }
     return lowercasingFirstLetter(of: text)
   }
 
@@ -50,11 +51,17 @@ nonisolated enum SentenceContinuation {
     word == "I" || (word.hasPrefix("I") && word.dropFirst().first.map(apostrophes.contains) == true)
   }
 
-  /// A person, place or organization name per the on-device tagger.
-  private static func isTaggedAsName(firstWordOf text: String) -> Bool {
+  /// A person, place or organization name per the on-device tagger, read after `preceding`:
+  /// "Mais", "Puis" or "Avec" alone are tagged as names, but not once the sentence leads to them.
+  private static func isTaggedAsName(firstWordOf text: String, after preceding: String) -> Bool {
+    let context = preceding.isEmpty ? "" : String(preceding.suffix(taggerContextLength)) + " "
+    let tagged = context + text
     let tagger = NLTagger(tagSchemes: [.nameType])
-    tagger.string = text
-    let (tag, _) = tagger.tag(at: text.startIndex, unit: .word, scheme: .nameType)
+    tagger.string = tagged
+    let (tag, _) = tagger.tag(at: tagged.index(tagged.startIndex, offsetBy: context.count), unit: .word, scheme: .nameType)
     return tag == .personalName || tag == .placeName || tag == .organizationName
   }
+
+  /// Enough of the preceding text for the tagger to read the sentence around the word.
+  private static let taggerContextLength = 200
 }

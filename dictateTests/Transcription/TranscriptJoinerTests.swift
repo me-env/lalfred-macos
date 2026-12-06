@@ -39,6 +39,19 @@ struct TranscriptJoinerTests {
     #expect(TranscriptJoiner.join(["We flew to", "Paris yesterday."]) == "We flew to Paris yesterday.")
   }
 
+  @Test func lowercasesShortSegmentsTheTaggerReadsAsNamesAlone() {
+    #expect(TranscriptJoiner.join(["Je pense que c'est bien", "Mais"]) == "Je pense que c'est bien mais")
+    #expect(TranscriptJoiner.join(["on va au cinéma", "Puis"]) == "on va au cinéma puis")
+    #expect(TranscriptJoiner.join(["on teste ça demain", "Sinon"]) == "on teste ça demain sinon")
+    #expect(TranscriptJoiner.join(["on a fait le test", "Avec Claude."]) == "on a fait le test avec Claude.")
+  }
+
+  @Test func keepsNamesReadInTheirSentence() {
+    #expect(TranscriptJoiner.join(["on habite à", "Lyon."]) == "on habite à Lyon.")
+    #expect(TranscriptJoiner.join(["et après j'ai appelé", "Claude."]) == "et après j'ai appelé Claude.")
+    #expect(TranscriptJoiner.join(["it was built by", "Google."]) == "it was built by Google.")
+  }
+
   @Test func keepsTheCapitalOfProperNouns() {
     #expect(TranscriptJoiner.join(["Ask", "Lalfred about it."], properNouns: ["Lalfred"]) == "Ask Lalfred about it.")
     #expect(TranscriptJoiner.join(["Ask", "Lalfred about it."]) == "Ask lalfred about it.")
