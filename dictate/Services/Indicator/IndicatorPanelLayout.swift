@@ -1,4 +1,5 @@
 import AppKit
+import SwiftUI
 
 enum IndicatorPanelLayout {
   static func indicatorFrame(for size: CGSize) -> NSRect {
@@ -48,18 +49,16 @@ enum IndicatorPanelLayout {
   /// Sized for the widest number the caption can hold, so a climbing percentage never resizes the pill.
   private static func slowProcessingSize(for caption: String) -> CGSize {
     let sizingText = caption.replacing(/\d+/, with: "100")
-    let captionWidth = ceil((sizingText as NSString).size(withAttributes: [.font: captionFont]).width)
     let width = min(
       IndicatorPanelMetrics.slowProcessingBubbleMaxWidth,
-      IndicatorPanelMetrics.slowProcessingChromeWidth + captionWidth
+      IndicatorPanelMetrics.slowProcessingChromeWidth + renderedCaptionWidth(sizingText)
     )
     return CGSize(width: width, height: IndicatorPanelMetrics.compactBubbleSize.height)
   }
 
-  private static var captionFont: NSFont {
-    let base = NSFont.systemFont(ofSize: IndicatorPanelMetrics.slowProcessingCaptionFontSize, weight: .medium)
-    guard let rounded = base.fontDescriptor.withDesign(.rounded) else { return base }
-    return NSFont(descriptor: rounded, size: base.pointSize) ?? base
+  /// Measured by SwiftUI itself: an AppKit font measure came out narrower and truncated the caption.
+  private static func renderedCaptionWidth(_ caption: String) -> CGFloat {
+    ceil(NSHostingView(rootView: SlowProcessingCaptionText(caption: caption)).fittingSize.width)
   }
 
   private static func statusSize(for message: String) -> CGSize {

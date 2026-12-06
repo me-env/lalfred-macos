@@ -53,7 +53,8 @@ struct SpeechIndicatorView: View {
   }
   
   private var horizontalPadding: CGFloat {
-    prefersExpandedTextLayout ? 12 : 9
+    if case .slowProcessing = content { return IndicatorPanelMetrics.slowProcessingHorizontalPadding }
+    return prefersExpandedTextLayout ? 12 : 9
   }
 
   private var verticalPadding: CGFloat {

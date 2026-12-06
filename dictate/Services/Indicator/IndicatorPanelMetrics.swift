@@ -5,8 +5,11 @@ enum IndicatorPanelMetrics {
   static let compactBubbleSize = CGSize(width: 55, height: 22.5)
   static let retryingBubbleSize = CGSize(width: 96, height: 22.5)
   static let slowProcessingCaptionFontSize: CGFloat = 10
-  /// Horizontal padding, the processing dots and the gap before the caption, plus a little slack.
-  static let slowProcessingChromeWidth: CGFloat = 50
+  /// Half the pill's height, so the dots and the caption's end sit as far from the rounded ends.
+  static let slowProcessingHorizontalPadding: CGFloat = 11
+  static let processingDotsWidth: CGFloat = 16.5
+  static let slowProcessingCaptionGap: CGFloat = 6
+  static let slowProcessingChromeWidth = (2 * slowProcessingHorizontalPadding) + processingDotsWidth + slowProcessingCaptionGap
   static let slowProcessingBubbleMaxWidth: CGFloat = 260
   static let expandedIndicatorScale: CGFloat = 1.3
   static let indicatorResizeDuration: TimeInterval = 0.24

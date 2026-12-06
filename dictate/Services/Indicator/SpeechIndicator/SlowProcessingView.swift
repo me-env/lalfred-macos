@@ -7,19 +7,14 @@ struct SlowProcessingView: View {
   @State private var isCaptionVisible = false
 
   var body: some View {
-    HStack(spacing: 6) {
+    HStack(spacing: IndicatorPanelMetrics.slowProcessingCaptionGap) {
       ProcessingActivityView()
-        .fixedSize()
-      Text(caption)
-        .font(.system(size: IndicatorPanelMetrics.slowProcessingCaptionFontSize, weight: .medium, design: .rounded))
-        .monospacedDigit()
-        .foregroundStyle(.white.opacity(0.6))
-        .lineLimit(1)
+        .frame(width: IndicatorPanelMetrics.processingDotsWidth)
+      SlowProcessingCaptionText(caption: caption)
         .truncationMode(.tail)
-        .frame(maxWidth: .infinity, alignment: .leading)
         .opacity(isCaptionVisible ? 1 : 0)
     }
-    .frame(maxWidth: .infinity, maxHeight: .infinity)
+    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
     .onAppear(perform: fadeInCaption)
   }
 
@@ -31,14 +26,28 @@ struct SlowProcessingView: View {
   }
 }
 
+/// The caption as drawn in the pill; also what the pill's width is measured from.
+struct SlowProcessingCaptionText: View {
+  let caption: String
+
+  var body: some View {
+    Text(caption)
+      .font(.system(size: IndicatorPanelMetrics.slowProcessingCaptionFontSize, weight: .medium, design: .rounded))
+      .monospacedDigit()
+      .foregroundStyle(.white.opacity(0.6))
+      .lineLimit(1)
+  }
+}
+
 #Preview("Slow processing") {
-  SlowProcessingView(caption: "Waiting for Mistral AI…")
-    .padding(.horizontal, 9)
-    .frame(width: 190, height: IndicatorPanelMetrics.compactBubbleSize.height)
-    .background {
-      RoundedRectangle(cornerRadius: 18, style: .continuous)
-        .fill(Color.black)
-        .strokeBorder(.white.opacity(0.18), lineWidth: 1)
-    }
-    .padding()
+  IndicatorBubbleView(viewModel: {
+    let viewModel = IndicatorViewModel()
+    viewModel.bubbleContent = .slowProcessing(caption: "Waiting for Mistral AI…")
+    return viewModel
+  }())
+  .frame(
+    width: IndicatorPanelLayout.indicatorSize(for: .slowProcessing(caption: "Waiting for Mistral AI…")).width,
+    height: IndicatorPanelMetrics.compactBubbleSize.height
+  )
+  .padding()
 }
