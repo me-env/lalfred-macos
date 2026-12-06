@@ -9,6 +9,18 @@ struct PasteTextTransformerTests {
     #expect(result == "Hello world")
   }
 
+  @Test func lowercasesAShortTextTheTaggerReadsAsANameAlone() {
+    let result = PasteTextTransformer.transform("Mais", context: CursorTextContext(textBeforeCursor: "Je pense que c'est bien "))
+    #expect(result == "mais")
+    let withName = PasteTextTransformer.transform("Avec Claude.", context: CursorTextContext(textBeforeCursor: "on a fait le test "))
+    #expect(withName == "avec Claude.")
+  }
+
+  @Test func keepsANameReadInItsSentence() {
+    let result = PasteTextTransformer.transform("Lyon.", context: CursorTextContext(textBeforeCursor: "on habite à "))
+    #expect(result == "Lyon.")
+  }
+
   @Test func returnsEmptyTextUnchanged() {
     let result = PasteTextTransformer.transform(
       "",

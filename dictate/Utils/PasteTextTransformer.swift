@@ -27,16 +27,23 @@ struct CursorTextContext: Equatable, Hashable {
   let previousCharacter: Character?
   let previousNonWhitespaceCharacter: Character?
   let hasLineBreakBeforeCursor: Bool
+  /// The end of the text before the cursor, so the name tagger reads the pasted text in its sentence.
+  let precedingText: String
 
   init(
     previousCharacter: Character?,
     previousNonWhitespaceCharacter: Character?,
-    hasLineBreakBeforeCursor: Bool = false
+    hasLineBreakBeforeCursor: Bool = false,
+    precedingText: String = ""
   ) {
     self.previousCharacter = previousCharacter
     self.previousNonWhitespaceCharacter = previousNonWhitespaceCharacter
     self.hasLineBreakBeforeCursor = hasLineBreakBeforeCursor
+    self.precedingText = precedingText
   }
+
+  /// How much of the text before the cursor is kept as `precedingText`.
+  private static let precedingTextLength = 200
 
   /// Zero-width characters editors insert to hold the caret, like the U+FEFF Slate puts
   /// in an empty line (Discord). They are invisible, so they don't count as text.
@@ -60,7 +67,8 @@ struct CursorTextContext: Equatable, Hashable {
     self.init(
       previousCharacter: prefix.last,
       previousNonWhitespaceCharacter: previousNonWhitespaceCharacter,
-      hasLineBreakBeforeCursor: hasLineBreakBeforeCursor
+      hasLineBreakBeforeCursor: hasLineBreakBeforeCursor,
+      precedingText: String(prefix.suffix(Self.precedingTextLength))
     )
   }
 
@@ -104,7 +112,7 @@ enum PasteTextTransformer {
           !sentenceTerminators.contains(prevNonWS) else {
       return text
     }
-    return SentenceContinuation.continuingSentence(text, properNouns: properNouns)
+    return SentenceContinuation.continuingSentence(text, after: context.precedingText, properNouns: properNouns)
   }
 
   private static func applyLeadingSpaceIfTouchingPreviousWord(
