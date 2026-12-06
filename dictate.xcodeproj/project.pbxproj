@@ -427,7 +427,7 @@
 				"CODE_SIGN_IDENTITY[sdk=macosx*]" = "Developer ID Application";
 				CODE_SIGN_STYLE = Manual;
 				COMBINE_HIDPI_IMAGES = YES;
-				CURRENT_PROJECT_VERSION = 32;
+				CURRENT_PROJECT_VERSION = 33;
 				DEAD_CODE_STRIPPING = YES;
 				DEVELOPMENT_TEAM = "";
 				"DEVELOPMENT_TEAM[sdk=macosx*]" = 5X9ZWT7KT3;
@@ -458,7 +458,7 @@
 					"@executable_path/../Frameworks",
 				);
 				MACOSX_DEPLOYMENT_TARGET = 26.0;
-				MARKETING_VERSION = 1.16.22;
+				MARKETING_VERSION = 1.16.23;
 				POSTHOG_HOST = "https://eu.i.posthog.com";
 				POSTHOG_PROJECT_KEY = "";
 				PRODUCT_BUNDLE_IDENTIFIER = fr.lalfred.dictate;
@@ -483,7 +483,7 @@
 				"CODE_SIGN_IDENTITY[sdk=macosx*]" = "-";
 				CODE_SIGN_STYLE = Automatic;
 				COMBINE_HIDPI_IMAGES = YES;
-				CURRENT_PROJECT_VERSION = 32;
+				CURRENT_PROJECT_VERSION = 33;
 				DEAD_CODE_STRIPPING = YES;
 				DEVELOPMENT_TEAM = 5X9ZWT7KT3;
 				ENABLE_APP_SANDBOX = NO;
@@ -513,7 +513,7 @@
 					"@executable_path/../Frameworks",
 				);
 				MACOSX_DEPLOYMENT_TARGET = 26.0;
-				MARKETING_VERSION = 1.16.22;
+				MARKETING_VERSION = 1.16.23;
 				POSTHOG_HOST = "https://eu.i.posthog.com";
 				POSTHOG_PROJECT_KEY = "";
 				PRODUCT_BUNDLE_IDENTIFIER = fr.lalfred.dictate;
