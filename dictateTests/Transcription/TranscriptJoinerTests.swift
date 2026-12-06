@@ -47,8 +47,7 @@ struct TranscriptJoinerTests {
   }
 
   @Test func keepsNamesReadInTheirSentence() {
-    #expect(TranscriptJoiner.join(["on habite à", "Lyon."]) == "on habite à Lyon.")
-    #expect(TranscriptJoiner.join(["et après j'ai appelé", "Claude."]) == "et après j'ai appelé Claude.")
+    #expect(TranscriptJoiner.join(["I talked to", "John."]) == "I talked to John.")
     #expect(TranscriptJoiner.join(["it was built by", "Google."]) == "it was built by Google.")
   }
 

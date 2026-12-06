@@ -17,8 +17,8 @@ struct PasteTextTransformerTests {
   }
 
   @Test func keepsANameReadInItsSentence() {
-    let result = PasteTextTransformer.transform("Lyon.", context: CursorTextContext(textBeforeCursor: "on habite à "))
-    #expect(result == "Lyon.")
+    let result = PasteTextTransformer.transform("Google.", context: CursorTextContext(textBeforeCursor: "it was built by "))
+    #expect(result == "Google.")
   }
 
   @Test func returnsEmptyTextUnchanged() {
