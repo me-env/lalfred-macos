@@ -39,9 +39,9 @@ struct ProcessingFlowSilenceTests {
 
   private final class FakePaster: PastingAtCursor {
     private(set) var pasted: [String] = []
-    func paste(_ text: String) -> Bool {
+    func paste(_ text: String) -> PasteFailure? {
       pasted.append(text)
-      return true
+      return nil
     }
   }
 

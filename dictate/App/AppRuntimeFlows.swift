@@ -123,12 +123,13 @@ struct ProcessingFlowHandler {
       metric.outcome = onTranscriptionPipelineResult(transcript.text, wasCaptureLost: wasCaptureLost)
     } catch {
       transcription.cancel()
-      metric.outcome = Task.isCancelled ? .cancelled : .failed
       // A cancelled processing already shows its own status.
       guard !Task.isCancelled else {
+        metric.outcome = .cancelled
         Diagnostics.log(.dictationCancelled(stage: .processing))
         return
       }
+      metric.outcome = .failed(TranscriptionFailure(error))
       Diagnostics.log(.transcriptionFailed(TranscriptionFailure(error), provider: metric.provider, willRetry: false))
       indicator.showStatus(message: errorMessage(error), autoHideAfter: 2.5)
     }
@@ -157,11 +158,12 @@ struct ProcessingFlowHandler {
       metric.segmentCount = transcript.segmentCount
       metric.outcome = onTranscriptionPipelineResult(transcript.text)
     } catch {
-      metric.outcome = Task.isCancelled ? .cancelled : .failed
       guard !Task.isCancelled else {
+        metric.outcome = .cancelled
         Diagnostics.log(.dictationCancelled(stage: .processing))
         return
       }
+      metric.outcome = .failed(TranscriptionFailure(error))
       Diagnostics.log(.transcriptionFailed(TranscriptionFailure(error), provider: metric.provider, willRetry: false))
       indicator.showStatus(message: errorMessage(error), autoHideAfter: 1.8)
     }
@@ -184,10 +186,9 @@ struct ProcessingFlowHandler {
       return .noSpeech
     }
     
-    let didPaste = pasteService.paste(cleanedTranscript)
-    guard didPaste else {
+    if let pasteFailure = pasteService.paste(cleanedTranscript) {
       indicator.showStatus(message: "Paste failed (check Accessibility)", autoHideAfter: 1.8)
-      return .pasteFailed
+      return .pasteFailed(pasteFailure)
     }
     
     guard !wasCaptureLost else {

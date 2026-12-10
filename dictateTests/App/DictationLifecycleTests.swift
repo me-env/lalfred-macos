@@ -91,7 +91,7 @@ struct DictationLifecycleTests {
   }
 
   final class FakePaster: PastingAtCursor {
-    func paste(_ text: String) -> Bool { true }
+    func paste(_ text: String) -> PasteFailure? { nil }
   }
 
   static func makeCoordinator(_ service: AudioRecordingServicing) -> AppRuntimeCoordinator {

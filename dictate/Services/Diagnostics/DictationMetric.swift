@@ -9,8 +9,9 @@ nonisolated struct DictationMetric: Sendable {
     case success
     case noSpeech
     case silentAudio
-    case pasteFailed
-    case failed
+    case pasteFailed(PasteFailure)
+    /// `nil` when the dictation ended before its transcription could fail, like a recording error.
+    case failed(TranscriptionFailure?)
     case cancelled
 
     var diagnosticLabel: StaticString {
@@ -28,7 +29,7 @@ nonisolated struct DictationMetric: Sendable {
   let provider: TranscriptionProvider
   let micTransport: InputDevice.Transport?
   let isRetry: Bool
-  var outcome: Outcome = .failed
+  var outcome: Outcome = .failed(nil)
   var audioDuration: TimeInterval?
   /// From the user stopping the recording to the final text, before pasting.
   var latency: Duration?
@@ -58,7 +59,16 @@ nonisolated struct DictationMetric: Sendable {
     properties[.segmentCount] = segmentCount.map(DiagnosticValue.int)
     properties[.uploadMilliseconds] = uploadDuration.map { .int(Self.milliseconds($0)) }
     properties[.serverMilliseconds] = serverDuration.map { .int(Self.milliseconds($0)) }
-    return properties
+    return properties.merging(failureProperties) { $1 }
+  }
+
+  /// Why the dictation failed, with the same attributes as its diagnostic log.
+  private var failureProperties: DiagnosticAttributes {
+    switch outcome {
+    case let .failed(failure?): failure.diagnosticAttributes
+    case let .pasteFailed(failure): failure.diagnosticAttributes
+    case .success, .noSpeech, .silentAudio, .failed(nil), .cancelled: [:]
+    }
   }
 
   private static func tenths(_ seconds: TimeInterval) -> Double {

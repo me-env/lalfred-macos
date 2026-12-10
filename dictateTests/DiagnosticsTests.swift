@@ -130,6 +130,29 @@ struct DiagnosticsTests {
     #expect(wire["outcome"] as? String == "cancelled")
   }
 
+  @Test func failedMetricSaysWhyTheTranscriptionFailed() {
+    let httpFailure = TranscriptionFailure(TranscriptionError.requestFailed(.mistral, statusCode: 503, message: "secret"))
+    let http = Self.wireValues(of: DictationMetric(provider: .voxtral, micTransport: nil, isRetry: false, outcome: .failed(httpFailure)).properties)
+    #expect(http["outcome"] as? String == "failed")
+    #expect(http["error_category"] as? String == "http_error")
+    #expect(http["http_status"] as? Int == 503)
+    #expect(http["network_error_code"] == nil)
+
+    let network = Self.wireValues(of: DictationMetric(provider: .voxtral, micTransport: nil, isRetry: false, outcome: .failed(TranscriptionFailure(URLError(.notConnectedToInternet)))).properties)
+    #expect(network["error_category"] as? String == "network")
+    #expect(network["network_error_code"] as? Int == -1009)
+  }
+
+  @Test func pasteFailedMetricSaysWhyThePasteFailed() {
+    let accessibility = Self.wireValues(of: DictationMetric(provider: .voxtral, micTransport: nil, isRetry: false, outcome: .pasteFailed(.accessibilityMissing)).properties)
+    #expect(accessibility["outcome"] as? String == "paste_failed")
+    #expect(accessibility["reason"] as? String == "accessibility_missing")
+
+    let insertion = Self.wireValues(of: DictationMetric(provider: .voxtral, micTransport: nil, isRetry: false, outcome: .pasteFailed(.insertionFailed(.pasteRestoringClipboard))).properties)
+    #expect(insertion["reason"] as? String == "insertion_failed")
+    #expect(insertion["insertion_method"] != nil)
+  }
+
   @Test func metricTakesRequestTimesFromTheLastResponse() {
     let stop = ContinuousClock.now
     let timeline = RequestTimeline(

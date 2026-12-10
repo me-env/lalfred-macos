@@ -82,8 +82,26 @@ extension TranscriptionFailure {
   }
 }
 
+extension TranscriptionFailure {
+  var diagnosticAttributes: DiagnosticAttributes {
+    var attributes: DiagnosticAttributes = [.errorCategory: .label(categoryLabel)]
+    attributes[.httpStatus] = httpStatus.map(DiagnosticValue.int)
+    attributes[.networkErrorCode] = networkErrorCode.map(DiagnosticValue.int)
+    return attributes
+  }
+}
+
 /// Why dictated text was not inserted.
-nonisolated enum PasteFailure: Sendable {
+nonisolated enum PasteFailure: Sendable, Equatable {
   case accessibilityMissing
   case insertionFailed(TextInsertionMethod)
+
+  var diagnosticAttributes: DiagnosticAttributes {
+    switch self {
+    case .accessibilityMissing:
+      [.reason: .label("accessibility_missing")]
+    case let .insertionFailed(method):
+      [.reason: .label("insertion_failed"), .insertionMethod: .label(method.diagnosticLabel)]
+    }
+  }
 }

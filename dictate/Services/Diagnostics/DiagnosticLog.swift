@@ -90,7 +90,7 @@ nonisolated enum DiagnosticLog: Sendable {
     case .segmentationUnavailable:
       [:]
     case let .pasteFailed(failure):
-      Self.pasteAttributes(failure)
+      failure.diagnosticAttributes
     }
   }
 
@@ -100,22 +100,9 @@ nonisolated enum DiagnosticLog: Sendable {
   }
 
   private static func failureAttributes(_ failure: TranscriptionFailure, provider: TranscriptionProvider) -> DiagnosticAttributes {
-    var attributes: DiagnosticAttributes = [
-      .errorCategory: .label(failure.categoryLabel),
+    failure.diagnosticAttributes.merging([
       .provider: .label(provider.diagnosticProviderLabel),
       .model: .label(provider.diagnosticModelLabel),
-    ]
-    attributes[.httpStatus] = failure.httpStatus.map(DiagnosticValue.int)
-    attributes[.networkErrorCode] = failure.networkErrorCode.map(DiagnosticValue.int)
-    return attributes
-  }
-
-  private static func pasteAttributes(_ failure: PasteFailure) -> DiagnosticAttributes {
-    switch failure {
-    case .accessibilityMissing:
-      [.reason: .label("accessibility_missing")]
-    case let .insertionFailed(method):
-      [.reason: .label("insertion_failed"), .insertionMethod: .label(method.diagnosticLabel)]
-    }
+    ]) { $1 }
   }
 }

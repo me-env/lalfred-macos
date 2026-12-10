@@ -22,7 +22,7 @@ struct PasteAtCursorService {
     self.userDefaults = userDefaults
   }
 
-  func paste(_ text: String) -> Bool {
+  func paste(_ text: String) -> PasteFailure? {
     logger.info("[PasteAtCursorService] NON paste() called. text='\(text)'")
 
     let trusted = accessibilityPermissionService.isTrusted()
@@ -35,7 +35,7 @@ struct PasteAtCursorService {
       logger.info("[PasteAtCursorService] Current bundle id: \(Bundle.main.bundleIdentifier ?? "nil")")
       logger.info("[PasteAtCursorService] Current bundle path: \(Bundle.main.bundlePath)")
       logger.info("[PasteAtCursorService] Current process id: \(ProcessInfo.processInfo.processIdentifier)")
-      return false
+      return .accessibilityMissing
     }
 
     let frontmostApp = NSWorkspace.shared.frontmostApplication
@@ -58,9 +58,10 @@ struct PasteAtCursorService {
     let method = TextInsertionMethod.current(in: userDefaults)
     let didInsert = method.insert(textToPaste)
     logger.info("[PasteAtCursorService] Inserted via \(method.rawValue, privacy: .public): \(didInsert)")
-    if !didInsert {
+    guard didInsert else {
       Diagnostics.log(.pasteFailed(.insertionFailed(method)))
+      return .insertionFailed(method)
     }
-    return didInsert
+    return nil
   }
 }

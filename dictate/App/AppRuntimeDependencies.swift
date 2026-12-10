@@ -23,7 +23,8 @@ extension AudioRecordingServicing {
 }
 
 protocol PastingAtCursor {
-    func paste(_ text: String) -> Bool
+    /// `nil` once the text is inserted.
+    func paste(_ text: String) -> PasteFailure?
 }
 
 @MainActor
