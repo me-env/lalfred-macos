@@ -15,7 +15,7 @@ enum TranscriptionProvider: String, CaseIterable, Identifiable {
     case .scribe:
       return "Scribe v3"
     case .voxtral:
-      return "Voxtral 3"
+      return "Voxtral 3.1"
     }
   }
 
@@ -130,7 +130,7 @@ nonisolated enum TranscriptionLanguages {
     "sv", "sw", "ta", "te", "th", "tl", "tr", "uk", "ur", "vi", "zh",
   ].sorted { displayName(for: $0).localizedCompare(displayName(for: $1)) == .orderedAscending }
 
-  /// Voxtral 3 covers about 50 languages, but Mistral hasn't published the list yet; these are the ones
+  /// Voxtral 3.1 covers about 50 languages, but Mistral hasn't published the list yet; these are the ones
   /// Voxtral Mini Transcribe 2 was documented for.
   static let voxtralCodes: [String] = [
     "ar", "de", "en", "es", "fr", "hi", "it", "ja", "ko", "nl", "pt", "ru", "zh",

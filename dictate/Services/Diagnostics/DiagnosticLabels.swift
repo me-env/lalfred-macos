@@ -39,7 +39,7 @@ extension TranscriptionProvider {
   nonisolated var diagnosticModelLabel: StaticString {
     switch self {
     case .scribe: "scribe_v3"
-    case .voxtral: "voxtral-small-transcribe-3-0"
+    case .voxtral: "voxtral-small-transcribe-3-1"
     }
   }
 }

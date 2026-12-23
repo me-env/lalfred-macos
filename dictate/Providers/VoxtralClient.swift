@@ -64,7 +64,7 @@ struct VoxtralClient {
   private func makeForm(keyterms: [String]) -> MultipartFormData {
     var form = MultipartFormData()
 
-    form.appendField("model", value: "voxtral-small-transcribe-3-0")
+    form.appendField("model", value: "voxtral-small-transcribe-3-1")
     form.appendField("temperature", value: "0")
 
     // Sent as repeated fields, like the official SDK does.

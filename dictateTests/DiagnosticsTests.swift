@@ -81,7 +81,7 @@ struct DiagnosticsTests {
     #expect(wire["http_status"] as? Int == 400)
     #expect(wire["error_category"] as? String == "http_error")
     #expect(wire["provider"] as? String == "mistral")
-    #expect(wire["model"] as? String == "voxtral-small-transcribe-3-0")
+    #expect(wire["model"] as? String == "voxtral-small-transcribe-3-1")
     #expect(wire["will_retry"] as? Bool == true)
     #expect(log.level == .warn)
   }
